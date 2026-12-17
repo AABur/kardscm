@@ -6,7 +6,7 @@ Use `AGENTS.md` as the source of truth for project rules.
 
 Tracked Claude assets in this repository:
 
-- `.claude/settings.json`: shared hooks and plugin settings
+- `.claude/settings.json`: shared permission and plugin settings
 - `.claude/skills/check/SKILL.md`: project check helper
 - `.claude/skills/gen-test/SKILL.md`: pytest generation helper
 
