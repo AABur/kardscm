@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass, field
 
-from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES
+from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES, SPAWNABLE_SETS
 
 ALLOWED_SORT_COLUMNS: frozenset[str] = frozenset(
     {
@@ -66,8 +66,9 @@ def _build_where(filters: CardFilters, locale_key: str) -> tuple[list[str], list
     if not filters.include_reserved:
         where.append("reserved = 0")
     if not filters.include_spawnable:
-        where.append('"set" != ?')
-        params.append("OnlySpawnable")
+        placeholders = ",".join("?" for _ in SPAWNABLE_SETS)
+        where.append(f'"set" NOT IN ({placeholders})')
+        params.extend(SPAWNABLE_SETS)
 
     if filters.factions:
         placeholders = ",".join("?" for _ in filters.factions)

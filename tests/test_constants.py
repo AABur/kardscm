@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from kardscm.constants import DECK_NATION_TO_DB, GRAPHQL_URL, GRAPHQL_VARIABLES
+from kardscm.constants import (
+    DECK_NATION_TO_DB,
+    GRAPHQL_URL,
+    GRAPHQL_VARIABLES,
+    SPAWNABLE_SETS,
+)
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU, LanguageConfig
 from kardscm.scraping.baseline import load_baseline
 from kardscm.web.constants import FACTIONS, SETS, TYPES
-
-# Sets that hold cards the player cannot own; the UI shows their raw code.
-_UNCOLLECTIBLE_SETS = {"OnlySpawnable", "Special"}
 
 
 def test_graphql_variables_include_reserved_and_spawnables():
@@ -58,5 +60,5 @@ class TestContentCoverage:
     def test_maintained_locales_name_every_filter_value(self, lang: LanguageConfig):
         assert set(FACTIONS) <= set(lang.faction_names)
         assert set(TYPES) <= set(lang.type_names)
-        assert set(SETS) - _UNCOLLECTIBLE_SETS <= set(lang.set_names)
+        assert set(SETS) - set(SPAWNABLE_SETS) <= set(lang.set_names)
         assert set(DECK_NATION_TO_DB) <= set(lang.nation_display_names)
