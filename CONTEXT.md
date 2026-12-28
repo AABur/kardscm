@@ -16,7 +16,7 @@ _Avoid_: Catalog
 
 **Faction**:
 The power a card belongs to (Soviet, USA, Britain, Germany, Japan, France,
-Italy, Poland, Finland), named the way the game's data and API name it.
+Italy, Poland, Finland, Anzac), named the way the game's data and API name it.
 Use Faction everywhere internal: code, database, GraphQL, business logic.
 
 **Nation**:
@@ -47,7 +47,8 @@ accepting drift promotes the observed shape to become the new Baseline.
 
 **Spawnable**:
 A card that cannot be obtained in packs or crafted — it only appears
-in-game when another card creates it. Spawnable cards are part of the
+in-game when another card creates it, or when a unit upgrades into its
+veteran version. Spawnable cards are part of the
 Collection as reference material: the player looks up what a spawned card
 does. They are hidden by default behind a view toggle; owning them is
 meaningless but nothing enforces a zero quantity — the Collection mirrors

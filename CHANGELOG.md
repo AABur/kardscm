@@ -7,7 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sync works again** (#42). `api.kards.com` no longer resolves; the sync now
+  uses `herokuapi.kards.com`, the host the official site calls.
+- **An API failure no longer ends in a traceback or a partial sync.** The CLI
+  and the web Sync flow report the failure and leave the database unchanged.
+  Previously, a GraphQL error partway through the download was only logged, and
+  the cards not yet fetched could show up in the diff as removed.
+- **New veteran cards no longer halt the sync.** Each `VeteranOf:<cardId>` /
+  `BecomesVeteran:<cardId>` pair counted as a new ability, so almost every
+  expansion looked like an API contract change.
+- **Veteran versions are hidden by default** in the web UI, together with
+  spawnable cards. They cannot be owned, and the official site hides them too.
+- Brothers in Arms and the bomber type had no display name in most locales.
+
+### Added
+
+- **ANZAC** as a nation: web filter, deck import, and names in all 12 locales.
+- **Oceania Storm** and **Call to Arms** card sets in the web filter, with
+  official names in all 12 locales.
+- Extra-ability tags for new cards: 3 Sissi and 9 Destruction.
+
 ### Changed
+
+- API baseline refreshed: new `permanent_pool` and `real_name` card fields and
+  the `Anzac` faction.
 
 - **Collection export redesigned.** The JSON export is now a raw API-shape dump
   for downstream LLM use: raw codes for faction/type/rarity/set, `title`/`text`
