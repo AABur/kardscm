@@ -29,6 +29,7 @@ France = "Frankreich"
 Italy = "Italien"
 Poland = "Polen"
 Finland = "Finnland"
+Anzac = "ANZAC"
 
 [types]
 infantry = "Infanterie"
@@ -57,6 +58,9 @@ Legions = "Legionen"
 NavalWarfare = "Krieg zur See"
 Homefront = "Heimatfront"
 WinterWar = "Winterkrieg"
+BrothersInArms = "Waffenbrüder"
+OceaniaStorm = "Sturm Ozeaniens"
+CallToArms = "Zu den Waffen"
 
 [abilities]
 alpine = "Alpin"
@@ -87,6 +91,7 @@ france = "Französisch"
 italy = "Italienisch"
 poland = "Polnisch"
 finland = "Finnisch"
+anzac = "ANZAC"
 
 [ui_strings]
 page_title = "Kards Kollektion"

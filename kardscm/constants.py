@@ -163,6 +163,7 @@ DECK_NATION_TO_DB: dict[str, str] = {
     "italy": "Italy",
     "poland": "Poland",
     "finland": "Finland",
+    "anzac": "Anzac",
 }
 
 # === Spawnable sets ===

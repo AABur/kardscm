@@ -21,6 +21,7 @@ FACTIONS = [
     "Italy",
     "Poland",
     "Finland",
+    "Anzac",
     "Neutral",
 ]
 TYPES = ["infantry", "tank", "artillery", "fighter", "bomber", "order", "countermeasure"]
@@ -38,6 +39,8 @@ SETS = [
     "Homefront",
     "WinterWar",
     "BrothersInArms",
+    "OceaniaStorm",
+    "CallToArms",
     "Special",
     "OnlySpawnable",
 ]

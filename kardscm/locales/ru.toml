@@ -20,6 +20,7 @@ France = "Франция"
 Italy = "Италия"
 Poland = "Польша"
 Finland = "Финляндия"
+Anzac = "АНЗАК"
 Neutral = "Нейтральные"
 
 [types]
@@ -27,6 +28,7 @@ infantry = "Пехота"
 tank = "Танк"
 artillery = "Артиллерия"
 fighter = "Истребитель"
+bomber = "Бомбардировщик"
 order = "Приказ"
 countermeasure = "Контрмера"
 
@@ -48,6 +50,9 @@ Legions = "Легионы"
 NavalWarfare = "Морской бой"
 Homefront = "Тыл"
 WinterWar = "Зимняя война"
+BrothersInArms = "Братья по оружию"
+OceaniaStorm = "Шторм в Океании"
+CallToArms = "Призыв к Оружию"
 
 [abilities]
 alpine = "Альпийский"
@@ -86,6 +91,7 @@ france = "Французские"
 italy = "Итальянские"
 poland = "Польские"
 finland = "Финские"
+anzac = "АНЗАК"
 
 [ui_strings]
 page_title = "Коллекция kardscm"

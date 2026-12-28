@@ -75,6 +75,10 @@ cards = [
   "jger_battalion_2",
   "the_white_death",
   "infantry_regiment_56",
+  # Added 2026-12-28 from the English card text.
+  "salpa_line",
+  "ski_troops",
+  "uusimaa_regiment",
 ]
 
 [abilities.destruction]
@@ -159,6 +163,16 @@ cards = [
   "114th_infantry_regiment",
   "73rd_infantry_regiment",
   "duty_is_a_mountain",
+  # Added 2026-12-28 from the English card text.
+  "102nd_rifles",
+  "641st_rifles_vet",
+  "7075_aluminium",
+  "7th_recon",
+  "866th_rifles",
+  "set_up_to_fall",
+  "shadow_scheme",
+  "special_attack",
+  "victory_monument",
 ]
 
 [abilities.naval]

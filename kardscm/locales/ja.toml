@@ -29,12 +29,14 @@ France = "フランス"
 Italy = "イタリア"
 Poland = "ポーランド"
 Finland = "フィンランド"
+Anzac = "ANZAC"
 
 [types]
 infantry = "Infantry"
 tank = "Tank"
 artillery = "Artillery"
 fighter = "Fighter"
+bomber = "爆撃機"
 order = "Order"
 countermeasure = "Countermeasure"
 
@@ -57,6 +59,9 @@ Legions = "戦友"
 NavalWarfare = "航空優勢"
 Homefront = "初期戦争"
 WinterWar = "隠密作戦"
+BrothersInArms = "戦友"
+OceaniaStorm = "オセアニアストーム"
+CallToArms = "全軍結集"
 
 [abilities]
 alpine = "Alpine"
@@ -87,6 +92,7 @@ france = "French"
 italy = "Italian"
 poland = "Polish"
 finland = "Finnish"
+anzac = "ANZAC"
 
 [ui_strings]
 page_title = "kardscm collection"
