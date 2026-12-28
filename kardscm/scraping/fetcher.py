@@ -13,6 +13,10 @@ from kardscm.models import ProbeData
 logger = logging.getLogger(__name__)
 
 
+class ApiUnavailableError(Exception):
+    """Raised when the card set could not be fetched in full."""
+
+
 def _extract_card(item: dict[str, Any]) -> dict[str, Any]:
     """Extract card node from an edge, or return the item directly."""
     if "node" in item:

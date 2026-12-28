@@ -139,6 +139,15 @@ def conn() -> sqlite3.Connection:
             quantity=0,
         ),
         _make_card(
+            card_id="veteran_card",
+            faction="Soviet",
+            card_type="infantry",
+            card_set="Special",
+            title_en="Veteran Card",
+            title_ru="Карта-ветеран",
+            quantity=0,
+        ),
+        _make_card(
             card_id="pol_exile_tank",
             faction="Poland",
             card_type="tank",
@@ -272,6 +281,11 @@ class TestFilters:
     def test_include_spawnable_adds_spawnable(self, conn):
         result = query_cards(conn, CardFilters(include_spawnable=True))
         assert "spawnable_card" in _ids(result)
+
+    def test_veteran_versions_follow_the_spawnable_toggle(self, conn):
+        # A veteran version only appears in-game when its base card upgrades.
+        assert "veteran_card" not in _ids(query_cards(conn, CardFilters()))
+        assert "veteran_card" in _ids(query_cards(conn, CardFilters(include_spawnable=True)))
 
     def test_card_with_can_create_not_filtered_as_spawnable(self, conn):
         # sov_tank_1 has can_create=None in fixture; insert a card with can_create

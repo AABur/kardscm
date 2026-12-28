@@ -94,6 +94,12 @@ class TestBuildSnapshot:
         snap = build_snapshot(nodes)
         assert snap["enum_values"]["attributes"] == ["ambush", "blitz", "guard"]
 
+    def test_card_references_in_attributes_collapse_to_their_kind(self) -> None:
+        # Veteran links embed a cardId, so every expansion mints new values.
+        attributes = ["BecomesVeteran:a_vet", "BecomesVeteran:b_vet", "VeteranOf:a", "blitz"]
+        snap = build_snapshot([_node(json_overrides={"attributes": attributes})])
+        assert snap["enum_values"]["attributes"] == ["BecomesVeteran", "VeteranOf", "blitz"]
+
     def test_card_count_matches_input(self) -> None:
         snap = build_snapshot([_node(card_id=f"c{i}") for i in range(7)])
         assert snap["card_count"] == 7
@@ -234,6 +240,23 @@ class TestDiffSnapshots:
         report = diff_snapshots(baseline, observed)
         assert report.has_changes()
         assert "newkeyword" in report.added_enum_values["attributes"]
+
+    def test_new_veteran_pair_does_not_trigger(self) -> None:
+        # The baseline still holds the per-card form written by older versions.
+        baseline = _baseline_snap()
+        baseline["enum_values"]["attributes"] = ["BecomesVeteran:a_vet", "VeteranOf:a", "blitz"]
+        nodes = [_node(card_id=f"c{i}") for i in range(10)]
+        nodes[0]["json"]["attributes"] = ["BecomesVeteran:b_vet"]
+        nodes[1]["json"]["attributes"] = ["VeteranOf:b"]
+        report = diff_snapshots(baseline, build_snapshot(nodes))
+        assert not report.has_changes()
+
+    def test_new_kind_of_card_reference_triggers(self) -> None:
+        baseline = _baseline_snap()
+        nodes = [_node(card_id=f"c{i}") for i in range(10)]
+        nodes[0]["json"]["attributes"] = ["blitz", "UpgradesTo:b"]
+        report = diff_snapshots(baseline, build_snapshot(nodes))
+        assert report.added_enum_values["attributes"] == ["UpgradesTo"]
 
     def test_new_json_key_warns(self) -> None:
         baseline = _baseline_snap()

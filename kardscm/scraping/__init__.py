@@ -12,7 +12,7 @@ from kardscm.scraping.baseline import (
     load_baseline,
     save_baseline,
 )
-from kardscm.scraping.fetcher import fetch_all_cards
+from kardscm.scraping.fetcher import ApiUnavailableError, fetch_all_cards
 from kardscm.scraping.normalizer import normalize_card
 from kardscm.scraping.probe import build_static_probe
 
@@ -75,4 +75,4 @@ def scrape_cards(language: str = "en") -> list[CardDict]:
     return cards
 
 
-__all__ = ["ApiContractDriftError", "scrape_cards"]
+__all__ = ["ApiContractDriftError", "ApiUnavailableError", "scrape_cards"]

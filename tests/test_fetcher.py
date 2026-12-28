@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 
 from kardscm.scraping.fetcher import (
+    ApiUnavailableError,
     _extract_card,
     fetch_all_cards,
 )
@@ -76,11 +78,48 @@ class TestFetchAllCards:
         result = fetch_all_cards(default_probe)
         assert len(result) == 1
 
-    def test_graphql_errors_stop(self, mock_httpx_client, default_probe):
+    def test_graphql_errors_raise(self, mock_httpx_client, default_probe):
         mock_httpx_client.post.return_value = self._make_response({"errors": [{"message": "fail"}]})
 
-        result = fetch_all_cards(default_probe)
-        assert result == []
+        with pytest.raises(ApiUnavailableError, match="fail"):
+            fetch_all_cards(default_probe)
+
+    def test_graphql_errors_mid_fetch_never_return_a_partial_card_set(
+        self, mock_httpx_client, default_probe
+    ):
+        # A partial list would reach the diff as "removed" cards.
+        first_page = [{"node": {"cardId": f"c{i}"}} for i in range(50)]
+        mock_httpx_client.post.side_effect = [
+            self._make_response(self._cards_response(first_page)),
+            self._make_response({"errors": [{"message": "timeout"}]}),
+        ]
+
+        with pytest.raises(ApiUnavailableError):
+            fetch_all_cards(default_probe)
+
+    def test_connection_failure_raises_with_host(self, mock_httpx_client, default_probe):
+        mock_httpx_client.post.side_effect = httpx.ConnectError("name or service not known")
+
+        with pytest.raises(ApiUnavailableError, match="api.example.com.*not known"):
+            fetch_all_cards(default_probe)
+
+    def test_http_error_status_raises(self, mock_httpx_client, default_probe):
+        response = self._make_response({})
+        response.raise_for_status.side_effect = httpx.HTTPStatusError(
+            "503 Service Unavailable", request=MagicMock(), response=MagicMock()
+        )
+        mock_httpx_client.post.return_value = response
+
+        with pytest.raises(ApiUnavailableError, match="503"):
+            fetch_all_cards(default_probe)
+
+    def test_non_json_body_raises(self, mock_httpx_client, default_probe):
+        response = self._make_response(None)
+        response.json.side_effect = ValueError("Expecting value")
+        mock_httpx_client.post.return_value = response
+
+        with pytest.raises(ApiUnavailableError, match="Expecting value"):
+            fetch_all_cards(default_probe)
 
     def test_empty_edges_stops(self, mock_httpx_client, default_probe):
         mock_httpx_client.post.return_value = self._make_response(self._cards_response([]))
