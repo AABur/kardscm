@@ -162,7 +162,13 @@ metadata key so it can be promoted later.
 A contract change means: a top-level or JSON key added or removed, a key
 becoming sparse, a new `faction`/`type`/`rarity`/ability value, or a sharp drop
 (>=10%) in card count. Benign content growth — new card sets, more cards — is not
-drift and never halts.
+drift and never halts. Attributes that point at another card
+(`VeteranOf:<cardId>`, `BecomesVeteran:<cardId>`) are compared by kind only, since
+every expansion adds new pairs.
+
+A fetch that fails on any page raises `ApiUnavailableError`. Never return the
+pages collected so far: the diff would list every missing card as removed, and
+applying it would delete those cards together with their quantities.
 
 Workflow when a sync halts on drift:
 
@@ -175,6 +181,21 @@ Workflow when a sync halts on drift:
 
 A from-scratch baseline is created automatically on the first sync when the
 baseline file is missing; there is no separate init command.
+
+### New Factions And Card Sets
+
+A new faction halts the sync; a new card set does not. Either way, update these
+together:
+
+- `kardscm/web/constants.py`: `FACTIONS`, `SETS`
+- `kardscm/constants.py`: `DECK_NATION_TO_DB` (factions only)
+- `kardscm/locales/*.toml`: `[factions]` and `[nation_display_names]`, or
+  `[sets]`; use the official titles from kards.com
+- `kardscm/data/extra_abilities.toml`: tags for the new cards
+
+`tests/test_constants.py` fails when an accepted baseline contains a faction or
+type that the filters, the deck importer, or the maintained locales miss. Card
+sets are not part of the baseline, so check those by hand.
 
 GraphQL introspection is not assumed to be available. Treat the baseline as a
 data-derived contract snapshot.

@@ -13,6 +13,10 @@ from kardscm.models import ProbeData
 logger = logging.getLogger(__name__)
 
 
+class ApiUnavailableError(Exception):
+    """Raised when the card set could not be fetched in full."""
+
+
 def _extract_card(item: dict[str, Any]) -> dict[str, Any]:
     """Extract card node from an edge, or return the item directly."""
     if "node" in item:
@@ -28,6 +32,10 @@ def fetch_all_cards(probe: ProbeData) -> list[dict]:
 
     Returns:
         List of raw API card nodes.
+
+    Raises:
+        ApiUnavailableError: A page could not be fetched. A partial list is
+            never returned: the sync diff would report the rest as removed.
     """
     url = probe["url"]
     headers = probe["headers"]
@@ -56,13 +64,15 @@ def fetch_all_cards(probe: ProbeData) -> list[dict]:
 
             logger.info("Page %d (offset=%d)", page, offset)
 
-            response = client.post(url, headers=headers, json=body)
-            response.raise_for_status()
-            data = response.json()
+            try:
+                response = client.post(url, headers=headers, json=body)
+                response.raise_for_status()
+                data = response.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise ApiUnavailableError(f"{url}: {exc}") from exc
 
             if "errors" in data:
-                logger.error("GraphQL errors: %s", data["errors"])
-                break
+                raise ApiUnavailableError(f"{url}: {data['errors']}")
 
             try:
                 edges = data["data"]["cards"]["edges"]

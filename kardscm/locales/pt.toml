@@ -29,12 +29,14 @@ France = "França"
 Italy = "Itália"
 Poland = "Polônia"
 Finland = "Finlândia"
+Anzac = "ANZAC"
 
 [types]
 infantry = "infantaria"
 tank = "tanque"
 artillery = "artilharia"
 fighter = "caça"
+bomber = "bombardeiro"
 order = "ordem"
 countermeasure = "contramedida"
 
@@ -56,6 +58,9 @@ Legions = "Legiões"
 NavalWarfare = "GUERRA NAVAL"
 Homefront = "Frente Interna"
 WinterWar = "Guerra de Inverno"
+BrothersInArms = "Irmãos de Armas"
+OceaniaStorm = "Tempestade Oceânica"
+CallToArms = "Chamado às Armas"
 
 [abilities]
 alpine = "Alpino"
@@ -86,6 +91,7 @@ france = "frança"
 italy = "itália"
 poland = "polônia"
 finland = "finlândia"
+anzac = "ANZAC"
 
 [ui_strings]
 page_title = "coleção kardscm"

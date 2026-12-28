@@ -7,7 +7,7 @@ BASE_URL = "https://www.kards.com"
 COLLECTION_URL = "https://www.kards.com/en/decks/collection"
 
 # === GraphQL API ===
-GRAPHQL_URL = "https://api.kards.com/graphql"
+GRAPHQL_URL = "https://herokuapi.kards.com/graphql"
 GRAPHQL_HEADERS: dict[str, str] = {
     "referer": "https://www.kards.com/",
     "accept": "*/*",
@@ -163,7 +163,14 @@ DECK_NATION_TO_DB: dict[str, str] = {
     "italy": "Italy",
     "poland": "Poland",
     "finland": "Finland",
+    "anzac": "Anzac",
 }
+
+# === Spawnable sets ===
+# Sets whose cards only appear during a match and can never be owned.
+# "Special" holds the veteran versions that units upgrade into; the official
+# site hides both sets from its default collection view.
+SPAWNABLE_SETS: tuple[str, ...] = ("OnlySpawnable", "Special")
 
 # === Rarity limits ===
 # Maximum copies of a card per rarity tier (API values, language-agnostic).

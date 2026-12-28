@@ -23,6 +23,7 @@ from kardscm.commands import (
 from kardscm.commands.decks import _select_deck
 from kardscm.commands.export import _read_xlsx_quantities
 from kardscm.locales import LANGUAGE_EN
+from kardscm.scraping import ApiUnavailableError
 from kardscm.storage import (
     fetch_all_decks,
     fetch_cards,
@@ -256,6 +257,25 @@ class TestSyncCollection:
 
         assert custom.exists()
         assert "kredits" in custom.read_text(encoding="utf-8")
+
+    @patch("kardscm.commands.sync.get_language_config")
+    @patch("kardscm.commands.sync.scrape_cards")
+    def test_unreachable_api_aborts_sync_with_readable_message(
+        self, mock_scrape, mock_config, tmp_path, make_card
+    ):
+        mock_config.return_value = LANGUAGE_EN
+        mock_scrape.side_effect = ApiUnavailableError("https://x.test/graphql: no route to host")
+
+        db_path = str(tmp_path / "sync.db")
+        with get_connection(db_path) as conn:
+            initialize_schema(conn)
+            upsert_cards(conn, [make_card(kredits=2)])
+
+        with pytest.raises(SystemExit, match="no route to host.*unchanged"):
+            sync_collection(db_path=db_path, yes=True)
+
+        with get_connection(db_path) as conn:
+            assert [c["kredits"] for c in fetch_cards(conn)] == [2]
 
     @patch("kardscm.commands.sync.get_language_config")
     @patch("kardscm.commands.sync.scrape_cards")

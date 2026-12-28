@@ -130,12 +130,16 @@ The diff is shown on screen and no file is written. Pass `--diff-report PATH`
 to also save it as Markdown — useful for scripted runs where nobody is
 watching the terminal.
 
+If the KARDS API cannot be reached, or fails partway through the download, the
+sync stops with a message and the database stays unchanged. An incomplete card
+set is never compared with your collection.
+
 Sync also checks the live GraphQL response *shape* against the committed
 baseline `kardscm/data/api_baseline.json`. A genuine contract change — a field
 added or removed, a field becoming sparse, a new `faction`/`type`/`rarity`/
 ability value, or a sharp drop in card count — **halts the sync** and prints
-what changed. Normal content growth (new card sets, more cards) is not a
-contract change and never blocks. The observed shape is stored in the database,
+what changed. Normal content growth (new card sets, more cards, new veteran
+versions) is not a contract change and never blocks. The observed shape is stored in the database,
 so after reviewing a halt you can run `kardscm baseline accept` to adopt
 exactly the shape you reviewed, then sync again.
 
@@ -189,6 +193,10 @@ Polish *T-34 76 PL* under Soviet), the way the game client shows them. Uncheck
 the **exiles** toggle to restrict the view to a nation's own cards. The toggle
 has no effect when no nation is selected, since every card is already listed
 under its own nation.
+
+Cards that only appear during a match are hidden by default: spawned cards and
+the **veteran** versions that units upgrade into. Neither can be owned. Check
+the **spawnable** toggle to look them up.
 
 Click **Edit** to enable quantity changes. Quantity writes are server-side
 validated by rarity caps:

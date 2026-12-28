@@ -29,12 +29,14 @@ France = "法国"
 Italy = "意大利"
 Poland = "波兰"
 Finland = "芬兰"
+Anzac = "澳新军团"
 
 [types]
 infantry = "步兵"
 tank = "坦克"
 artillery = "炮兵"
 fighter = "战斗机"
+bomber = "轰炸机"
 order = "命令"
 countermeasure = "对策"
 
@@ -56,6 +58,9 @@ Legions = "战友"
 NavalWarfare = "空中霸权"
 Homefront = "早期战争"
 WinterWar = "秘密行动"
+BrothersInArms = "战友"
+OceaniaStorm = "澳新风暴"
+CallToArms = "战火号召"
 
 [abilities]
 alpine = "Alpine"
@@ -86,6 +91,7 @@ france = "French"
 italy = "Italian"
 poland = "Polish"
 finland = "Finnish"
+anzac = "澳新军团"
 
 [ui_strings]
 page_title = "kardscm collection"

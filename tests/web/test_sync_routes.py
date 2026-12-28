@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from kardscm.locales import LANGUAGE_EN
+from kardscm.scraping import ApiUnavailableError
 from kardscm.storage import (
     fetch_cards,
     get_connection,
@@ -74,6 +75,19 @@ class TestSyncStart:
         with get_connection(db_path) as conn:
             row = conn.execute("SELECT value FROM metadata WHERE key='last_sync'").fetchone()
         assert row is not None
+
+    @patch("kardscm.commands.sync.scrape_cards")
+    def test_start_on_unreachable_api_renders_error_modal(
+        self, mock_scrape, client: TestClient, db_path: Path
+    ) -> None:
+        mock_scrape.side_effect = ApiUnavailableError("https://x.test/graphql: no route to host")
+        r = client.post("/sync/start")
+        assert r.status_code == 200
+        assert LANGUAGE_EN.ui_strings["sync_error_title"] in r.text
+        assert "no route to host" in r.text
+        assert "/sync/apply/" not in r.text
+        with get_connection(db_path) as conn:
+            assert [c["kredits"] for c in fetch_cards(conn)] == [2]
 
     @patch("kardscm.commands.sync.scrape_cards")
     def test_start_on_contract_drift_renders_drift_modal(

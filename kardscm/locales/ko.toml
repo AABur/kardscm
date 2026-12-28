@@ -29,12 +29,14 @@ France = "프랑스"
 Italy = "이탈리아"
 Poland = "폴란드"
 Finland = "핀란드"
+Anzac = "호주·뉴질랜드"
 
 [types]
 infantry = "Infantry"
 tank = "Tank"
 artillery = "Artillery"
 fighter = "Fighter"
+bomber = "폭격기"
 order = "Order"
 countermeasure = "Countermeasure"
 
@@ -56,6 +58,9 @@ Legions = "전우"
 NavalWarfare = "제공권 장악"
 Homefront = "전쟁의 시작"
 WinterWar = "비밀 작전"
+BrothersInArms = "전우"
+OceaniaStorm = "오세아니아 폭풍"
+CallToArms = "총동원령"
 
 [abilities]
 alpine = "Alpine"
@@ -86,6 +91,7 @@ france = "French"
 italy = "Italian"
 poland = "Polish"
 finland = "Finnish"
+anzac = "호주·뉴질랜드"
 
 [ui_strings]
 page_title = "kardscm collection"
