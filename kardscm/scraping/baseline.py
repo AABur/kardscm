@@ -36,6 +36,15 @@ _PRESENCE_RATIO_DROP_THRESHOLD = 0.05
 BASELINE_PATH: Path = Path(__file__).parent.parent / "data" / "api_baseline.json"
 
 
+def _attribute_kind(attribute: str) -> str:
+    """Strip the cardId from attributes that reference another card.
+
+    ``VeteranOf:<cardId>`` and ``BecomesVeteran:<cardId>`` get new values with
+    every expansion. That is content growth; only a new kind is a contract change.
+    """
+    return attribute.partition(":")[0]
+
+
 class Snapshot(TypedDict):
     """Observed shape of a GraphQL `cards` response."""
 
@@ -125,7 +134,7 @@ def build_snapshot(raw_nodes: list[dict]) -> Snapshot:
         if isinstance(attrs, list):
             for a in attrs:
                 if isinstance(a, str) and a:
-                    enum_sets["attributes"].add(a)
+                    enum_sets["attributes"].add(_attribute_kind(a))
 
     return {
         "captured_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -175,6 +184,10 @@ def diff_snapshots(baseline: Snapshot, observed: Snapshot) -> DriftReport:
     for field_name in sorted(tracked_enum_fields):
         base_vals = set(base_enums.get(field_name, []))
         obs_vals = set(obs_enums.get(field_name, []))
+        if field_name == "attributes":
+            # Baselines written by older versions hold the per-card form.
+            base_vals = {_attribute_kind(a) for a in base_vals}
+            obs_vals = {_attribute_kind(a) for a in obs_vals}
         added = sorted(obs_vals - base_vals)
         removed = sorted(base_vals - obs_vals)
         if added:
