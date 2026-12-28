@@ -7,7 +7,7 @@ BASE_URL = "https://www.kards.com"
 COLLECTION_URL = "https://www.kards.com/en/decks/collection"
 
 # === GraphQL API ===
-GRAPHQL_URL = "https://api.kards.com/graphql"
+GRAPHQL_URL = "https://herokuapi.kards.com/graphql"
 GRAPHQL_HEADERS: dict[str, str] = {
     "referer": "https://www.kards.com/",
     "accept": "*/*",

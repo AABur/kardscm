@@ -4,7 +4,7 @@ Captures the observed shape of GraphQL responses (keys, enum values, card
 count) and compares against a committed baseline to surface API changes
 that would otherwise be silently dropped during normalization.
 
-GraphQL introspection on api.kards.com is disabled, so the snapshot is
+GraphQL introspection on the KARDS API is disabled, so the snapshot is
 purely data-driven — derived from the raw card nodes returned by
 ``fetch_all_cards``.
 """

@@ -22,7 +22,7 @@ from kardscm.diff import (
     is_empty,
 )
 from kardscm.models import CardDict, DiffReport
-from kardscm.scraping import ApiContractDriftError, scrape_cards
+from kardscm.scraping import ApiContractDriftError, ApiUnavailableError, scrape_cards
 from kardscm.scraping.baseline import Snapshot, format_drift_report_md
 from kardscm.storage import (
     apply_extra_abilities_seed,
@@ -94,6 +94,7 @@ def fetch_and_compute_diff(
         caller writes shares the same identifier.
 
     Raises:
+        ApiUnavailableError: The card set could not be fetched in full.
         ApiContractDriftError: The API shape drifted. The observed snapshot
             is stashed in metadata first, so `baseline accept` can promote
             the very shape the user is about to review.
@@ -190,6 +191,11 @@ def sync_collection(
 
     try:
         report, new_cards, timestamp = fetch_and_compute_diff(db_path, lang_config)
+    except ApiUnavailableError as exc:
+        raise SystemExit(
+            f"Could not fetch the card set from the KARDS API ({exc}). "
+            "Your collection is unchanged. Check your connection and try again."
+        ) from exc
     except ApiContractDriftError as exc:
         typer.echo(format_drift_report_md(exc.report, lang_config), err=True)
         raise SystemExit(

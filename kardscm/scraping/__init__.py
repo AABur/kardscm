@@ -57,6 +57,7 @@ def scrape_cards(language: str = "en") -> list[CardDict]:
         List of normalized CardDict objects.
 
     Raises:
+        ApiUnavailableError: The card set could not be fetched in full.
         ApiContractDriftError: The API shape diverged from the baseline.
     """
     logger.info("Starting card scrape (language=%s)...", language)

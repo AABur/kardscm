@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from kardscm.commands import apply_sync_changes, fetch_and_compute_diff
 from kardscm.config import LanguageConfig
 from kardscm.diff import is_empty
-from kardscm.scraping import ApiContractDriftError
+from kardscm.scraping import ApiContractDriftError, ApiUnavailableError
 from kardscm.web.deps import SyncSession
 
 
@@ -44,6 +44,10 @@ def create_sync_router(
         try:
             report, new_cards, timestamp = await asyncio.to_thread(
                 fetch_and_compute_diff, db_path, cfg
+            )
+        except ApiUnavailableError as exc:
+            return templates.TemplateResponse(
+                request, "_sync_error.html", {"ui": cfg.ui_strings, "error": str(exc)}
             )
         except ApiContractDriftError as exc:
             return templates.TemplateResponse(
