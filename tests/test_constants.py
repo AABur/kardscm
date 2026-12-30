@@ -10,7 +10,7 @@ from kardscm.constants import (
     GRAPHQL_VARIABLES,
     SPAWNABLE_SETS,
 )
-from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU, LanguageConfig
+from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU, LANGUAGES, LanguageConfig
 from kardscm.scraping.baseline import load_baseline
 from kardscm.web.constants import FACTIONS, SETS, TYPES
 
@@ -62,3 +62,11 @@ class TestContentCoverage:
         assert set(TYPES) <= set(lang.type_names)
         assert set(SETS) - set(SPAWNABLE_SETS) <= set(lang.set_names)
         assert set(DECK_NATION_TO_DB) <= set(lang.nation_display_names)
+
+    @pytest.mark.parametrize("lang", LANGUAGES.values(), ids=LANGUAGES.keys())
+    def test_spawnable_set_labels_are_unique(self, lang: LanguageConfig):
+        """`kardscm update` skips spreadsheet rows by these labels."""
+        ordinary = (set(SETS) | set(lang.set_names)) - set(SPAWNABLE_SETS)
+        ordinary_labels = {lang.set_names.get(s, s) for s in ordinary}
+        spawnable_labels = {lang.set_names.get(s, s) for s in SPAWNABLE_SETS}
+        assert ordinary_labels.isdisjoint(spawnable_labels)

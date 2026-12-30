@@ -6,7 +6,12 @@ import logging
 import sqlite3
 from collections.abc import Iterable
 
-from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES, RARITY_MAX_QUANTITY
+from kardscm.constants import (
+    KNOWN_ABILITIES,
+    KNOWN_EXTRA_ABILITIES,
+    RARITY_MAX_QUANTITY,
+    SPAWNABLE_SETS,
+)
 from kardscm.models import CardDict
 
 logger = logging.getLogger(__name__)
@@ -180,6 +185,10 @@ def update_quantity(
 ) -> tuple[int, list[str]]:
     """Update card quantities by faction and localized title.
 
+    Cards that only appear during a match (SPAWNABLE_SETS: spawned cards and
+    veteran versions) are never updated: they cannot be owned, and some share
+    faction and title with an ordinary card.
+
     Args:
         conn: SQLite connection instance.
         updates: Iterable of (faction_display, localized_title, quantity) tuples.
@@ -192,6 +201,7 @@ def update_quantity(
     """
     updated = 0
     not_found = []
+    spawnable_placeholders = ",".join("?" for _ in SPAWNABLE_SETS)
 
     for faction, title, qty in updates:
         if not faction or not title:
@@ -201,9 +211,9 @@ def update_quantity(
 
         rows = conn.execute(
             "SELECT cardId, rarity FROM cards "
-            "WHERE faction = ? "
+            f'WHERE faction = ? AND "set" NOT IN ({spawnable_placeholders}) '
             "AND sanitize_text(json_extract(title, ?)) = sanitize_text(?)",
-            (faction, f'$."{locale_key}"', title),
+            (faction, *SPAWNABLE_SETS, f'$."{locale_key}"', title),
         ).fetchall()
 
         if not rows:
