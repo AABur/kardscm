@@ -71,14 +71,15 @@ def fetch_all_cards(probe: ProbeData) -> list[dict]:
             except (httpx.HTTPError, ValueError) as exc:
                 raise ApiUnavailableError(f"{url}: {exc}") from exc
 
-            if "errors" in data:
+            if isinstance(data, dict) and "errors" in data:
                 raise ApiUnavailableError(f"{url}: {data['errors']}")
 
             try:
                 edges = data["data"]["cards"]["edges"]
-            except KeyError:
-                logger.info("No cards data on page %d, stopping", page)
-                break
+            except (KeyError, TypeError):
+                edges = None
+            if not isinstance(edges, list):
+                raise ApiUnavailableError(f"{url}: no card list on page {page}")
 
             if not edges:
                 logger.info("No data on page %d, stopping", page)
