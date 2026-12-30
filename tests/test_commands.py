@@ -104,18 +104,23 @@ class TestUpdateCollection:
         assert cards[0]["quantity"] == 3
 
 
-class TestUpdateCollectionVeterans:
-    """A veteran version shares nation and title with its base card."""
+class TestUpdateCollectionSpawnables:
+    """A card that only appears during a match can share nation and title with
+    an ordinary card: a veteran version (set "Special") or a spawned card."""
 
     @staticmethod
     def _quantities(db_path):
         with get_connection(db_path) as conn:
             return {c["cardId"]: c["quantity"] for c in fetch_cards(conn)}
 
-    @pytest.fixture(params=["base first", "veteran first"])
-    def db_path(self, request, tmp_path, make_card):
-        cards = [make_card(cardId="alpha"), make_card(cardId="alpha_vet", set="Special")]
-        if request.param == "veteran first":
+    @pytest.fixture(params=["Special", "OnlySpawnable"])
+    def twin_set(self, request):
+        return request.param
+
+    @pytest.fixture(params=["base first", "twin first"])
+    def db_path(self, request, twin_set, tmp_path, make_card):
+        cards = [make_card(cardId="alpha"), make_card(cardId="alpha_twin", set=twin_set)]
+        if request.param == "twin first":
             cards.reverse()
         path = str(tmp_path / "test.db")
         with get_connection(path) as conn:
@@ -130,22 +135,32 @@ class TestUpdateCollectionVeterans:
         export_collection("xlsx", xlsx, db_path=db_path, lang=lang)
         update_collection(xlsx, db_path=db_path, lang=lang)
 
-        assert self._quantities(db_path) == {"alpha": 2, "alpha_vet": 0}
+        assert self._quantities(db_path) == {"alpha": 2, "alpha_twin": 0}
 
-    @pytest.mark.parametrize("veteran_row_first", [False, True])
-    def test_only_the_base_row_counts(self, db_path, tmp_path, veteran_row_first):
-        rows = [("USA", "Alpha", "Base", 3), ("USA", "Alpha", "Special", 1)]
-        if veteran_row_first:
+    @pytest.mark.parametrize(
+        ("lang", "header", "nation", "title", "base_set"),
+        [
+            ("en", ("Nation", "Name", "Set", "Quantity"), "USA", "Alpha", "Base"),
+            ("ru", ("Нация", "Название", "Сет", "Количество"), "США", "Альфа", "Базовый"),
+        ],
+        ids=["en", "ru"],
+    )
+    @pytest.mark.parametrize("twin_row_first", [False, True])
+    def test_only_the_base_row_counts(
+        self, db_path, twin_set, tmp_path, twin_row_first, lang, header, nation, title, base_set
+    ):
+        rows = [(nation, title, base_set, 3), (nation, title, twin_set, 1)]
+        if twin_row_first:
             rows.reverse()
         wb = Workbook()
-        for row in [("Nation", "Name", "Set", "Quantity"), *rows]:
+        for row in [header, *rows]:
             wb.active.append(row)
         xlsx = str(tmp_path / "cards.xlsx")
         wb.save(xlsx)
 
-        update_collection(xlsx, db_path=db_path)
+        update_collection(xlsx, db_path=db_path, lang=lang)
 
-        assert self._quantities(db_path) == {"alpha": 3, "alpha_vet": 0}
+        assert self._quantities(db_path) == {"alpha": 3, "alpha_twin": 0}
 
 
 class TestSyncCollection:
