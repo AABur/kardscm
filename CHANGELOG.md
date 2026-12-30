@@ -21,6 +21,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Veteran versions are hidden by default** in the web UI, together with
   spawnable cards. They cannot be owned, and the official site hides them too.
 - Brothers in Arms and the bomber type had no display name in most locales.
+- **Installing from GitHub works** (#50). `uv tool install` left out the locale,
+  data, template and static files, so every command failed right after
+  installation.
+- **`kardscm deck export -f xlsx` creates the workbook** when the output file
+  does not exist (#51). Previously, it failed with a traceback.
+- **A failed `kardscm deck add --replace` keeps the old deck** (#52). Previously,
+  the old deck was deleted before the new one was checked.
+- **`kardscm web` backs up a database with the old `attributes` schema** before
+  rebuilding it (#53), as the CLI commands do. Previously, cards, quantities and
+  decks were dropped without a copy.
+- **A page without a card list counts as an API failure** (#54). Previously, the
+  sync took it for the end of the card set or crashed.
+- **The sync diff shows and saves changes of title, nation, type, rarity, set
+  and exile** (#55). Previously, a card where only these changed was reported as
+  unchanged.
+- **Help examples, `--version` and error messages use the real command name**,
+  `kardscm` (#56). They also recommend `deck add` instead of the removed
+  `deck import`.
+- **`kardscm update` no longer resets owned cards** that share their name with a
+  veteran version or a spawned card (#57). Cards that only appear during a match
+  are skipped.
+- **A sync that removes a card used in a saved deck no longer fails** (#58). The
+  card is removed from the deck too, and the diff names the affected decks
+  first. If saving the changes fails, none of them are kept.
 
 ### Added
 
