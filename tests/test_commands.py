@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,6 +28,7 @@ from kardscm.scraping import ApiUnavailableError
 from kardscm.storage import (
     fetch_all_decks,
     fetch_cards,
+    fetch_deck_cards,
     get_connection,
     initialize_schema,
     insert_deck,
@@ -810,6 +812,66 @@ class TestAddDeck:
             decks = fetch_all_decks(conn)
         assert len(decks) == 1
         assert decks[0]["deck_code"] == "%%BBB"
+
+    @pytest.fixture()
+    def db_with_deck(self, db_with_card, tmp_path):
+        """One owned copy of Alpha and a saved deck that uses it."""
+        with get_connection(db_with_card) as conn:
+            conn.execute("UPDATE cards SET quantity = 1 WHERE cardId = 'card-1'")
+        deck_file = tmp_path / "old.txt"
+        deck_file.write_text(
+            "My Deck\nMajor power: usa\n%%OLD\n\nusa:\n1x (1K) Alpha\n",
+            encoding="utf-8",
+        )
+        add_deck(str(deck_file), db_path=db_with_card)
+        return db_with_card
+
+    @staticmethod
+    def _assert_old_deck_intact(db_path):
+        with get_connection(db_path) as conn:
+            decks = fetch_all_decks(conn)
+            assert [d["deck_code"] for d in decks] == ["%%OLD"]
+            deck_cards = fetch_deck_cards(conn, decks[0]["deck_id"])
+            assert [c["deck_quantity"] for c in deck_cards] == [1]
+            assert fetch_cards(conn)[0]["quantity"] == 1
+
+    @pytest.mark.parametrize(
+        ("card_line", "error"),
+        [
+            ("1x (1K) MISSING", "Cards not found"),
+            ("2x (1K) Alpha", "quantity mismatch"),
+        ],
+    )
+    def test_replace_rejected_deck_keeps_old_deck(self, card_line, error, db_with_deck, tmp_path):
+        deck_file = tmp_path / "new.txt"
+        deck_file.write_text(
+            f"My Deck\nMajor power: usa\n%%NEW\n\nusa:\n{card_line}\n",
+            encoding="utf-8",
+        )
+
+        with pytest.raises(RuntimeError, match=error):
+            add_deck(str(deck_file), replace=True, db_path=db_with_deck)
+
+        self._assert_old_deck_intact(db_with_deck)
+
+    @pytest.mark.parametrize("failing_step", ["insert_deck_cards", "update_card_quantity_by_id"])
+    def test_replace_write_error_keeps_old_deck(self, failing_step, db_with_deck, tmp_path):
+        deck_file = tmp_path / "new.txt"
+        deck_file.write_text(
+            "My Deck\nMajor power: usa\n%%NEW\n\nusa:\n2x (1K) Alpha\n",
+            encoding="utf-8",
+        )
+
+        with (
+            patch(
+                f"kardscm.commands.decks.{failing_step}",
+                side_effect=sqlite3.OperationalError("disk I/O error"),
+            ),
+            pytest.raises(sqlite3.OperationalError),
+        ):
+            add_deck(str(deck_file), update=True, replace=True, db_path=db_with_deck)
+
+        self._assert_old_deck_intact(db_with_deck)
 
     @patch("kardscm.commands.decks.get_language_config")
     def test_replace_no_existing_normal_add(self, mock_config, db_with_card, tmp_path):
