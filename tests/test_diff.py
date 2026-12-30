@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from kardscm.diff import (
     compute_diff,
     format_console_report,
@@ -127,19 +129,93 @@ def test_change_and_reserve_can_coexist(make_card):
     assert {c["field"] for c in report["changed"][0]["changes"]} == {"kredits"}
 
 
+@pytest.mark.parametrize(
+    ("field", "old_value", "new_value"),
+    [
+        ("faction", "USA", "Britain"),
+        ("type", "infantry", "tank"),
+        ("rarity", "Standard", "Elite"),
+        ("set", "Base", "Legions"),
+        ("exile", None, "Soviet"),
+    ],
+)
+def test_category_change_flagged(make_card, field, old_value, new_value):
+    old = make_card(**{field: old_value})
+    new = make_card(**{field: new_value})
+    report = compute_diff([dict(old)], [new], locale_key="en-EN")
+
+    assert [c["changes"] for c in report["changed"]] == [
+        [{"field": field, "old": old_value, "new": new_value}]
+    ]
+
+
+def test_title_change_flagged_for_current_locale_only(make_card):
+    old = make_card(title=json.dumps({"en-EN": "Old name", "ru-RU": "Имя"}))
+    new = make_card(title=json.dumps({"en-EN": "New name", "ru-RU": "Имя"}))
+
+    en_report = compute_diff([dict(old)], [new], locale_key="en-EN")
+    assert [c["changes"] for c in en_report["changed"]] == [
+        [{"field": "title", "old": "Old name", "new": "New name"}]
+    ]
+
+    ru_report = compute_diff([dict(old)], [new], locale_key="ru-RU")
+    assert is_empty(ru_report)
+
+
 def test_silently_overwritten_fields_not_flagged(make_card):
-    old = make_card(
-        title=json.dumps({"en-EN": "Old name"}),
-        imageUrl="old-url",
-        rarity="Standard",
-    )
-    new = make_card(
-        title=json.dumps({"en-EN": "New name"}),
-        imageUrl="new-url",
-        rarity="Elite",
-    )
+    old = make_card(imageUrl="old-url", thumbUrl="old-thumb", image="old.png", importId="1")
+    new = make_card(imageUrl="new-url", thumbUrl="new-thumb", image="new.png", importId="2")
     report = compute_diff([dict(old)], [new], locale_key="en-EN")
     assert is_empty(report)
+
+
+@pytest.fixture()
+def recategorized_report(make_card):
+    """One card whose title and every category changed at once."""
+    old = make_card(title=json.dumps({"en-EN": "Old name", "ru-RU": "Старое имя"}))
+    new = make_card(
+        title=json.dumps({"en-EN": "New name", "ru-RU": "Новое имя"}),
+        faction="Britain",
+        type="tank",
+        rarity="Elite",
+        set="Legions",
+        exile="Soviet",
+    )
+    return lambda locale_key: compute_diff([dict(old)], [new], locale_key=locale_key)
+
+
+def test_reports_label_and_translate_categories(recategorized_report):
+    report = recategorized_report("en-EN")
+    console = format_console_report(report, LANGUAGE_EN)
+    markdown = format_markdown_report(report, LANGUAGE_EN, "T")
+
+    for label, old, new in (
+        ("Name", "Old name", "New name"),
+        ("Nation", "USA", "Britain"),
+        ("Type", "Infantry", "Tank"),
+        ("Rarity", "Standard", "Elite"),
+        ("Set", "Base", "Legions"),
+        ("Exile", "—", "Soviet Union"),
+    ):
+        assert f"{label}: {old} → {new}" in console
+        assert f"{label}: `{old}` → `{new}`" in markdown
+
+
+def test_reports_localize_categories(recategorized_report):
+    report = recategorized_report("ru-RU")
+    console = format_console_report(report, LANGUAGE_RU)
+    markdown = format_markdown_report(report, LANGUAGE_RU, "T")
+
+    for label, old, new in (
+        ("Название", "Старое имя", "Новое имя"),
+        ("Нация", "США", "Великобритания"),
+        ("Тип", "Пехота", "Танк"),
+        ("Редкость", "Стандартная", "Элитная"),
+        ("Сет", "Базовый", "Легионы"),
+        ("Изгнание", "—", "Советский Союз"),
+    ):
+        assert f"{label}: {old} → {new}" in console
+        assert f"{label}: `{old}` → `{new}`" in markdown
 
 
 def test_format_console_report_skips_empty_sections(make_card):

@@ -5,13 +5,16 @@ This module is pure logic — no IO, no DB, no prompts. It is consumed by
 the user approves before any DB writes happen.
 
 Compared fields per `cardId`:
+- `title`, `text`: value at `LanguageConfig.locale_key`, compared as strings;
+  a missing title falls back to English, as it does on screen
+- `faction`, `type`, `rarity`, `set`, `exile`: API code equality
 - `kredits`, `attack`, `defense`, `operationCost`: numeric equality
 - ability columns (`ability_*`): binary int equality per KNOWN_ABILITIES
-- `text`: extract value at `LanguageConfig.locale_key`, compare strings
 - `reserved`: routed into `reserved_in` / `reserved_out` categories,
   not the generic `changed` list
 
-Other fields are upserted silently and never surfaced.
+Other fields (ids, image links, `can_create`) are never surfaced: a change in
+them alone gives an empty diff, and an empty diff writes no cards.
 """
 
 from __future__ import annotations
@@ -19,7 +22,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from kardscm.config import LanguageConfig
-from kardscm.constants import KNOWN_ABILITIES
+from kardscm.constants import COLLECTION_TABLE_FIELDS, KNOWN_ABILITIES
+from kardscm.export import build_collection_headers
 from kardscm.helpers import extract_locale
 from kardscm.models import (
     CardChange,
@@ -29,6 +33,8 @@ from kardscm.models import (
 )
 
 NUMERIC_FIELDS = ("kredits", "attack", "defense", "operationCost")
+# Stored as API codes, displayed through the locale's name tables.
+CODE_FIELDS = ("faction", "type", "rarity", "set", "exile")
 
 
 def compute_diff(
@@ -98,7 +104,12 @@ def _card_changes(old: dict, new: CardDict, locale_key: str) -> list[FieldChange
     """Compute per-field changes between an old DB row and a new API card."""
     changes: list[FieldChange] = []
 
-    for field in NUMERIC_FIELDS:
+    old_title = _title_for_locale(old.get("title"), locale_key)
+    new_title = _title_for_locale(new.get("title"), locale_key)
+    if old_title != new_title:
+        changes.append({"field": "title", "old": old_title, "new": new_title})
+
+    for field in (*CODE_FIELDS, *NUMERIC_FIELDS):
         old_val = old.get(field)
         new_val = new.get(field)
         if old_val != new_val:
@@ -144,8 +155,33 @@ def _group_by_faction(cards: list[CardDict] | list[dict]) -> dict[str, list]:
     return grouped
 
 
-def _format_value(field: str, value: object, lang_config: LanguageConfig) -> str:
-    """Render an old/new value for display in console + Markdown reports."""
+def field_label(field: str, lang_config: LanguageConfig) -> str:
+    """Localized label of a changed field for console, Markdown and web output.
+
+    Title and category labels match the collection table headers. The numeric
+    fields, `abilities` and `text` keep their raw names.
+    """
+    if field == "exile":
+        return lang_config.ui_strings["sync_field_exile"]
+    if field == "title" or field in CODE_FIELDS:
+        headers = build_collection_headers(lang_config)
+        return headers[COLLECTION_TABLE_FIELDS.index(field)]
+    return field
+
+
+def _code_names(field: str, lang_config: LanguageConfig) -> dict[str, str]:
+    """Display names for the API codes of a CODE_FIELDS field."""
+    return {
+        "faction": lang_config.faction_names,
+        "exile": lang_config.faction_names,
+        "type": lang_config.type_names,
+        "rarity": lang_config.rarity_names,
+        "set": lang_config.set_names,
+    }[field]
+
+
+def format_value(field: str, value: object, lang_config: LanguageConfig) -> str:
+    """Render an old/new value for console, Markdown and web output."""
     if field == "abilities":
         if isinstance(value, list):
             translated = [lang_config.ability_names.get(str(v), str(v)) for v in value]
@@ -153,6 +189,8 @@ def _format_value(field: str, value: object, lang_config: LanguageConfig) -> str
         return str(value)
     if value is None:
         return "—"
+    if field in CODE_FIELDS:
+        return _code_names(field, lang_config).get(str(value), str(value))
     return str(value)
 
 
@@ -188,14 +226,15 @@ def format_console_report(report: DiffReport, lang_config: LanguageConfig) -> st
                 out.append(f"    - {_title_for_locale(change['card'].get('title'), locale_key)}")
                 for field_change in change["changes"]:
                     field = field_change["field"]
-                    old_val = _format_value(field, field_change["old"], lang_config)
-                    new_val = _format_value(field, field_change["new"], lang_config)
+                    old_val = format_value(field, field_change["old"], lang_config)
+                    new_val = format_value(field, field_change["new"], lang_config)
                     if field == "text":
                         out.append("        text:")
                         out.append(f"          old: {old_val}")
                         out.append(f"          new: {new_val}")
                     else:
-                        out.append(f"        {field}: {old_val} → {new_val}")
+                        label = field_label(field, lang_config)
+                        out.append(f"        {label}: {old_val} → {new_val}")
         out.append("")
 
     if report["reserved_in"]:
@@ -257,14 +296,15 @@ def format_markdown_report(
                 out.append(f"- **{title}**")
                 for field_change in change["changes"]:
                     field = field_change["field"]
-                    old_val = _format_value(field, field_change["old"], lang_config)
-                    new_val = _format_value(field, field_change["new"], lang_config)
+                    old_val = format_value(field, field_change["old"], lang_config)
+                    new_val = format_value(field, field_change["new"], lang_config)
                     if field == "text":
                         out.append("  - text:")
                         out.append(f"    - old: `{old_val}`")
                         out.append(f"    - new: `{new_val}`")
                     else:
-                        out.append(f"  - {field}: `{old_val}` → `{new_val}`")
+                        label = field_label(field, lang_config)
+                        out.append(f"  - {label}: `{old_val}` → `{new_val}`")
             out.append("")
 
     if report["reserved_in"]:
