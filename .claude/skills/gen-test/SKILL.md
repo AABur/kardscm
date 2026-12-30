@@ -20,7 +20,7 @@ Generate pytest tests for the specified module or function, following existing p
    - One test per public function/method minimum
    - Cover happy path + edge cases
    - Use `tmp_path` fixture for any file/DB operations
-   - Mock external dependencies (Playwright, network) with `unittest.mock`
+   - Mock external dependencies (KARDS API, network) with `unittest.mock`
    - Add type hints to all test functions
 4. **Run tests** with `uv run pytest tests/test_<module_name>.py -v` to verify they pass
 5. **Fix any failures** before presenting the result

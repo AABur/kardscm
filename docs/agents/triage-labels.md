@@ -12,4 +12,6 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
+`wontfix` is a default GitHub label; the other four are not. If `gh label list` does not show the label you need, create it first: `gh label create <label>`.
+
 Edit the right-hand column to match whatever vocabulary you actually use.
