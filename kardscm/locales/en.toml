@@ -78,9 +78,11 @@ intel1 = "Intel 1"
 intel2 = "Intel 2"
 intel3 = "Intel 3"
 mobilize = "Mobilize"
+pincer = "Pincer"
 salvage = "Salvage"
 shock = "Shock"
 smokescreen = "Smokescreen"
+veteran = "Veteran"
 
 [extra_abilities]
 destruction = "Destruction"

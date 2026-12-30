@@ -121,10 +121,16 @@ KNOWN_ABILITIES: tuple[str, ...] = (
     "intel2",
     "intel3",
     "mobilize",
+    "pincer",
     "salvage",
     "shock",
     "smokescreen",
+    "veteran",
 )
+
+# API attributes whose name differs from the ability key. These attributes also
+# carry a card ID after a colon, for example "BecomesVeteran:102_grenadier_vet".
+ATTRIBUTE_TO_ABILITY: dict[str, str] = {"BecomesVeteran": "veteran"}
 
 # === Database ===
 DEFAULT_DB_PATH = "collection.db"

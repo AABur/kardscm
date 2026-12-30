@@ -136,8 +136,25 @@ def initialize_schema(conn: sqlite3.Connection, db_path: str | Path | None = Non
                 "Run 'kardscm sync' to rebuild your collection."
             )
     conn.executescript(SCHEMA_SQL)
+    _ensure_ability_columns(conn)
     _ensure_extra_ability_columns(conn)
     _apply_extra_ability_rules_if_stale(conn)
+
+
+def _add_missing_flag_columns(conn: sqlite3.Connection, columns: list[str]) -> None:
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(cards)").fetchall()}
+    for col in columns:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE cards ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+
+
+def _ensure_ability_columns(conn: sqlite3.Connection) -> None:
+    """Add any missing ability_* columns via ALTER TABLE (idempotent).
+
+    Allows growing ``KNOWN_ABILITIES`` without rebuilding the database. The new
+    flags stay 0 until the next sync fills them from the API.
+    """
+    _add_missing_flag_columns(conn, [f"ability_{a}" for a in KNOWN_ABILITIES])
 
 
 def _ensure_extra_ability_columns(conn: sqlite3.Connection) -> None:
@@ -146,8 +163,4 @@ def _ensure_extra_ability_columns(conn: sqlite3.Connection) -> None:
     Allows adding rules without forcing a re-sync.
     Called from ``initialize_schema``; safe to call repeatedly.
     """
-    existing = {row[1] for row in conn.execute("PRAGMA table_info(cards)").fetchall()}
-    for ability in KNOWN_EXTRA_ABILITIES:
-        col = f"extra_ability_{ability}"
-        if col not in existing:
-            conn.execute(f"ALTER TABLE cards ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+    _add_missing_flag_columns(conn, [f"extra_ability_{a}" for a in KNOWN_EXTRA_ABILITIES])

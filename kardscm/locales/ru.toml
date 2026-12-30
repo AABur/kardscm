@@ -69,9 +69,11 @@ intel1 = "Разведка 1"
 intel2 = "Разведка 2"
 intel3 = "Разведка 3"
 mobilize = "Мобилизация"
+pincer = "Клещи"
 salvage = "Утилизация"
 shock = "Штурм"
 smokescreen = "Дымовая Завеса"
+veteran = "Ветеран"
 
 [extra_abilities]
 destruction = "Уничтожение"
