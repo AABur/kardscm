@@ -74,12 +74,19 @@ shock = "Штурм"
 smokescreen = "Дымовая Завеса"
 
 [extra_abilities]
-pincer = "Клещи"
-resistance = "Сопротивление"
-legions = "Легионы"
-sissi = "SISSI"
 destruction = "Уничтожение"
+convert = "Конвертация"
 naval = "Морская"
+develop = "Разработка"
+forecast = "Прогноз"
+support_orders = "ВЗРЫВ / ПЛАН / ПРОИЗВОДСТВО"
+spitfire = "Spitfire"
+light_infantry = "Лёгкая пехота"
+sissi = "SISSI"
+routed_troops = "Разбитые войска"
+resistance = "Сопротивление"
+t34 = "Т-34"
+legions = "Легионы"
 
 [nation_display_names]
 soviet = "Советские"

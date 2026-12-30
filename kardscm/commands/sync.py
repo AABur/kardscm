@@ -25,7 +25,7 @@ from kardscm.models import CardDict, DiffReport
 from kardscm.scraping import ApiContractDriftError, ApiUnavailableError, scrape_cards
 from kardscm.scraping.baseline import Snapshot, format_drift_report_md
 from kardscm.storage import (
-    apply_extra_abilities_seed,
+    apply_extra_ability_rules,
     delete_cards,
     fetch_cards,
     fetch_deck_names_by_card,
@@ -162,7 +162,7 @@ def apply_sync_changes(
         upsert_cards(conn, new_cards, commit=False)
         if report["removed"]:
             delete_cards(conn, [r["cardId"] for r in report["removed"]], commit=False)
-        apply_extra_abilities_seed(conn, commit=False)
+        apply_extra_ability_rules(conn, commit=False)
         set_metadata(conn, "last_sync", _utc_timestamp(), commit=False)
         set_metadata(conn, "language", lang_config.code, commit=False)
 

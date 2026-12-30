@@ -19,9 +19,9 @@ from kardscm.constants import (
     COLLECTION_COLUMN_WIDTHS,
     COLLECTION_TABLE_FIELDS,
     KNOWN_ABILITIES,
-    KNOWN_EXTRA_ABILITIES,
 )
 from kardscm.export.styles import HEADER_ALIGNMENT, HEADER_FILL, HEADER_FONT
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 from kardscm.helpers import extract_locale, sanitize_text
 
 logger = logging.getLogger(__name__)

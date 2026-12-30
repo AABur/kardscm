@@ -12,7 +12,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from kardscm.config import LanguageConfig
-from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES
+from kardscm.constants import KNOWN_ABILITIES
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 from kardscm.storage.database import update_card_admin
 from kardscm.web.constants import (
     _ADMIN_FORM_FIELDS,

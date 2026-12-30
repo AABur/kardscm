@@ -10,10 +10,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from kardscm.config import LanguageConfig
-from kardscm.constants import (
-    KNOWN_ABILITIES,
-    KNOWN_EXTRA_ABILITIES,
-)
+from kardscm.constants import KNOWN_ABILITIES
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 from kardscm.helpers import extract_locale
 from kardscm.storage.database import (
     get_card_quantity_by_id,

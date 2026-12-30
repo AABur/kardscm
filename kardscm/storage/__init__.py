@@ -4,7 +4,7 @@ from kardscm.storage.backup import backup_database
 from kardscm.storage.database import (
     ADMIN_DB_COLUMNS,
     ADMIN_EDITABLE_SCALARS,
-    apply_extra_abilities_seed,
+    apply_extra_ability_rules,
     delete_all_decks,
     delete_cards,
     delete_deck,
@@ -32,7 +32,7 @@ from kardscm.storage.database import (
 __all__ = [
     "ADMIN_DB_COLUMNS",
     "ADMIN_EDITABLE_SCALARS",
-    "apply_extra_abilities_seed",
+    "apply_extra_ability_rules",
     "backup_database",
     "delete_all_decks",
     "delete_cards",

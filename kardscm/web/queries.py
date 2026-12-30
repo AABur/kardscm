@@ -9,7 +9,8 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass, field
 
-from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES, SPAWNABLE_SETS
+from kardscm.constants import KNOWN_ABILITIES, SPAWNABLE_SETS
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 
 ALLOWED_SORT_COLUMNS: frozenset[str] = frozenset(
     {
