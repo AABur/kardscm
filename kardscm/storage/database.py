@@ -22,6 +22,7 @@ from kardscm.storage.decks import (  # noqa: F401
     delete_deck,
     fetch_all_decks,
     fetch_deck_cards,
+    fetch_deck_names_by_card,
     find_deck_by_name,
     insert_deck,
     insert_deck_cards,

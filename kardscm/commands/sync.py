@@ -28,6 +28,7 @@ from kardscm.storage import (
     apply_extra_abilities_seed,
     delete_cards,
     fetch_cards,
+    fetch_deck_names_by_card,
     get_connection,
     initialize_schema,
     set_metadata,
@@ -108,6 +109,11 @@ def fetch_and_compute_diff(
         initialize_schema(conn, db_path)
         old_cards = fetch_cards(conn)
         report = compute_diff(old_cards, new_cards, lang_config.locale_key)
+        # Applying the diff takes removed cards out of saved decks as well, so
+        # the user must see which decks lose a card before approving.
+        decks = fetch_deck_names_by_card(conn, [row["cardId"] for row in report["removed"]])
+        for row in report["removed"]:
+            row["decks"] = decks.get(row["cardId"], [])
     return report, new_cards, _safe_timestamp()
 
 
@@ -128,6 +134,9 @@ def apply_sync_changes(
 ) -> Path | None:
     """Persist the sync result to the DB and update metadata.
 
+    All writes form one transaction: a failure at any step leaves the
+    database as it was before the call.
+
     Args:
         db_path: SQLite database path.
         new_cards: Cards returned by `fetch_and_compute_diff`.
@@ -144,17 +153,18 @@ def apply_sync_changes(
     """
     with get_connection(db_path) as conn:
         initialize_schema(conn, db_path)
+        # The connection context manager commits on exit and rolls back on error.
         if is_empty(report):
-            set_metadata(conn, "last_sync", _utc_timestamp())
-            set_metadata(conn, "language", lang_config.code)
+            set_metadata(conn, "last_sync", _utc_timestamp(), commit=False)
+            set_metadata(conn, "language", lang_config.code, commit=False)
             return None
 
-        upsert_cards(conn, new_cards)
+        upsert_cards(conn, new_cards, commit=False)
         if report["removed"]:
-            delete_cards(conn, [r["cardId"] for r in report["removed"]])
-        apply_extra_abilities_seed(conn)
-        set_metadata(conn, "last_sync", _utc_timestamp())
-        set_metadata(conn, "language", lang_config.code)
+            delete_cards(conn, [r["cardId"] for r in report["removed"]], commit=False)
+        apply_extra_abilities_seed(conn, commit=False)
+        set_metadata(conn, "last_sync", _utc_timestamp(), commit=False)
+        set_metadata(conn, "language", lang_config.code, commit=False)
 
     if diff_report_path is None:
         return None

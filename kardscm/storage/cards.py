@@ -41,7 +41,9 @@ def _cap_quantity(quantity: int, rarity: str, card_label: str) -> int:
     return cap
 
 
-def upsert_cards(conn: sqlite3.Connection, cards: Iterable[CardDict]) -> None:
+def upsert_cards(
+    conn: sqlite3.Connection, cards: Iterable[CardDict], *, commit: bool = True
+) -> None:
     """Insert or update cards in the database.
 
     Preserves the user-managed 'quantity' field on conflict.
@@ -49,6 +51,8 @@ def upsert_cards(conn: sqlite3.Connection, cards: Iterable[CardDict]) -> None:
     Args:
         conn: SQLite connection instance.
         cards: Iterable of CardDict objects.
+        commit: Commit at the end. Pass False to make this write part of the
+            caller's transaction.
     """
     _ability_cols = [f"ability_{a}" for a in KNOWN_ABILITIES]
     ability_update_sql = "\n".join(
@@ -127,7 +131,8 @@ def upsert_cards(conn: sqlite3.Connection, cards: Iterable[CardDict]) -> None:
         """,
         rows,
     )
-    conn.commit()
+    if commit:
+        conn.commit()
 
 
 def fetch_cards(conn: sqlite3.Connection) -> list[dict]:
@@ -158,23 +163,29 @@ def fetch_cards(conn: sqlite3.Connection) -> list[dict]:
     return [dict(row) for row in cursor.fetchall()]
 
 
-def delete_cards(conn: sqlite3.Connection, card_ids: Iterable[str]) -> int:
-    """Delete cards from the database by cardId. Used after explicit user
-    approval of the "removed" diff category.
+def delete_cards(conn: sqlite3.Connection, card_ids: Iterable[str], *, commit: bool = True) -> int:
+    """Delete cards by cardId, from the collection and from every saved deck.
+
+    Used after explicit user approval of the "removed" diff category. The
+    decks themselves and their other cards stay.
 
     Args:
         conn: SQLite connection instance.
         card_ids: Iterable of cardId strings to remove.
+        commit: Commit at the end. Pass False to make this write part of the
+            caller's transaction.
 
     Returns:
-        Number of rows actually deleted.
+        Number of cards actually deleted.
     """
     ids = [cid for cid in card_ids if cid]
     if not ids:
         return 0
     placeholders = ",".join("?" for _ in ids)
+    conn.execute(f"DELETE FROM deck_cards WHERE card_id IN ({placeholders})", ids)
     cursor = conn.execute(f"DELETE FROM cards WHERE cardId IN ({placeholders})", ids)
-    conn.commit()
+    if commit:
+        conn.commit()
     return cursor.rowcount
 
 

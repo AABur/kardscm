@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from kardscm.storage import (
+    apply_extra_abilities_seed,
     delete_all_decks,
     delete_cards,
     fetch_all_decks,
@@ -452,6 +453,52 @@ def test_delete_cards_preserves_other_quantities(db_connection, make_card) -> No
     assert len(rows) == 1
     assert rows[0]["cardId"] == "A"
     assert rows[0]["quantity"] == 7
+
+
+def test_delete_cards_removes_them_from_decks(db_connection, make_card, storage_deck) -> None:
+    upsert_cards(
+        db_connection,
+        [
+            make_card(cardId="A"),
+            make_card(cardId="B", title=json.dumps({"en-EN": "Bravo"})),
+        ],
+    )
+    deck_id = insert_deck(db_connection, storage_deck)
+    insert_deck_cards(
+        db_connection,
+        deck_id,
+        [
+            {"nation": "usa", "name": "Alpha", "quantity": 1, "cost": 1},
+            {"nation": "usa", "name": "Bravo", "quantity": 2, "cost": 1},
+        ],
+        "en-EN",
+    )
+
+    assert delete_cards(db_connection, ["B"]) == 1
+
+    assert [d["deck_id"] for d in fetch_all_decks(db_connection)] == [deck_id]
+    assert [c["deck_quantity"] for c in fetch_deck_cards(db_connection, deck_id)] == [1]
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda conn, card, **kw: upsert_cards(conn, [card], **kw),
+        lambda conn, card, **kw: delete_cards(conn, ["seeded"], **kw),
+        lambda conn, card, **kw: set_metadata(conn, "key", "value", **kw),
+        lambda conn, card, **kw: apply_extra_abilities_seed(conn, **kw),
+    ],
+    ids=["upsert_cards", "delete_cards", "set_metadata", "apply_extra_abilities_seed"],
+)
+def test_write_helpers_commit_unless_told_not_to(db_connection, make_card, write) -> None:
+    upsert_cards(db_connection, [make_card(cardId="seeded")])
+
+    write(db_connection, make_card(cardId="new"), commit=False)
+    assert db_connection.in_transaction
+    db_connection.rollback()
+
+    write(db_connection, make_card(cardId="new"))
+    assert not db_connection.in_transaction
 
 
 def test_delete_cards_empty_input_is_noop(db_connection, make_card) -> None:

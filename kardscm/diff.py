@@ -19,7 +19,7 @@ them alone gives an empty diff, and an empty diff writes no cards.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from kardscm.config import LanguageConfig
 from kardscm.constants import COLLECTION_TABLE_FIELDS, KNOWN_ABILITIES
@@ -147,6 +147,17 @@ def _title_for_locale(value: object, locale_key: str) -> str:
     return extract_locale(value, locale_key, default=str(value or ""), en_fallback=True)
 
 
+def _deck_line(card: Mapping[str, object], lang_config: LanguageConfig) -> str | None:
+    """Line naming the decks that lose a removed card, None when no deck does.
+
+    `decks` is set on removed rows by `commands.fetch_and_compute_diff`.
+    """
+    decks = card.get("decks")
+    if not isinstance(decks, list) or not decks:
+        return None
+    return f"{lang_config.diff_headers['removed_from_decks']}: {', '.join(decks)}"
+
+
 def _group_by_faction(cards: list[CardDict] | list[dict]) -> dict[str, list]:
     grouped: dict[str, list] = {}
     for card in cards:
@@ -205,6 +216,8 @@ def format_console_report(report: DiffReport, lang_config: LanguageConfig) -> st
             out.append(f"  {_faction_label(faction, lang_config)}:")
             for card in sorted(items, key=lambda c: _title_for_locale(c.get("title"), locale_key)):
                 out.append(f"    - {_title_for_locale(card.get('title'), locale_key)}")
+                if deck_line := _deck_line(card, lang_config):
+                    out.append(f"        {deck_line}")
 
     if report["new"]:
         out.append(f"=== {headers.get('new', 'New cards')} ===")
@@ -271,6 +284,8 @@ def format_markdown_report(
             out.append("")
             for card in sorted(items, key=lambda c: _title_for_locale(c.get("title"), locale_key)):
                 out.append(f"- {_title_for_locale(card.get('title'), locale_key)}")
+                if deck_line := _deck_line(card, lang_config):
+                    out.append(f"  - {deck_line}")
             out.append("")
 
     if report["new"]:
