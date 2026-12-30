@@ -230,7 +230,9 @@ finds cards by the start of an ability, mechanic, or synergy name in the active
 language.
 
 After updating from version 0.9.0 or older, run `kardscm sync` once: **Veteran**
-and **Pincer** find no cards until then.
+and **Pincer** find no cards until then. All cards with Pincer, Covert, or Salvage
+are in the game's reserve pool at the moment, so check the **reserved** toggle to
+see them.
 
 Filtering by nation includes that nation's **exile** cards by default — cards
 that belong to another nation but can be played in its decks (for example the

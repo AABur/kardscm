@@ -89,7 +89,13 @@ def parse_rules(raw: bytes) -> tuple[ExtraAbilityRule, ...]:
         ValueError: If the content is not valid TOML or a section is wrong. The
             message names the section.
     """
-    sections = tomllib.loads(raw.decode("utf-8")).get("abilities")
+    document = tomllib.loads(raw.decode("utf-8"))
+    unknown = sorted(document.keys() - {"abilities"})
+    if unknown:
+        raise ValueError(
+            f"unknown table: {', '.join(unknown)}; sections are named [abilities.<key>]"
+        )
+    sections = document.get("abilities")
     if not isinstance(sections, dict) or not sections:
         raise ValueError("no [abilities.<key>] sections found")
     return tuple(_parse_section(key, section) for key, section in sections.items())

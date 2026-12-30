@@ -89,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   REGIMENT*, which only has the word in its title.
 - **Pincer and Veteran come from the API.** Run `kardscm sync` once after
   updating: both filters are empty until then. Existing databases are kept, and
-  the sync reports these cards as changed once.
+  the sync reports these cards as changed once. All Pincer cards are in reserve
+  now, so they need the **reserved** toggle.
 - **Filters follow the official site (web UI).** Credits end with **7+**, which
   finds every card that costs 7 or more. Sets and types have the order of the
   site, and Heavy Armor and Intel have one box for all levels.

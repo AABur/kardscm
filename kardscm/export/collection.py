@@ -35,7 +35,7 @@ def translate_card_for_export(card: dict, lang_config: LanguageConfig) -> dict:
 
     Extracts localized title and text via locale_key, translates
     faction/type/rarity/set via static mappings, and formats both the
-    API abilities and the curated extra abilities into localized,
+    API abilities and the rule-based extra abilities into localized,
     comma-joined strings. The returned dict carries all 12 web-table
     fields plus ``text`` (kept for reuse; unused by the XLSX export).
 
@@ -75,7 +75,7 @@ def translate_card_for_export(card: dict, lang_config: LanguageConfig) -> dict:
         lang_config.ability_names.get(a, a) for a in KNOWN_ABILITIES if card.get(f"ability_{a}", 0)
     )
 
-    # Format curated extra abilities from binary columns
+    # Format extra abilities from binary columns
     extra_abilities = sanitize_text(
         ", ".join(
             lang_config.extra_ability_names.get(a, a)
