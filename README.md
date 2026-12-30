@@ -44,8 +44,8 @@ SQLite collection is built on the user's own machine.
 - Provides an admin-only local mode for full card-field correction with an
   automatic database backup.
 - Tracks API contract drift against a committed baseline.
-- Adds manually curated extra-ability tags for game-client-only mechanics not
-  exposed by the official GraphQL API.
+- Adds manually curated extra-ability tags for game-client mechanics, most of
+  which the official GraphQL API does not expose.
 
 ## Requirements
 
@@ -57,24 +57,18 @@ SQLite collection is built on the user's own machine.
 `kardscm` is distributed only from GitHub. It is not published to PyPI.
 
 ```bash
-git clone git@github.com:AABur/kardscm.git
+git clone https://github.com/AABur/kardscm.git
 cd kardscm
 make sync
 ```
 
-For an isolated command install:
-
-```bash
-pipx install git+https://github.com/AABur/kardscm.git
-```
-
-Check the installed version with `kardscm --version` (short: `-v`).
+Check the installed version with `uv run kardscm --version` (short: `-v`).
 
 ## Quick Start
 
-If you installed via `pipx`, run `kardscm` directly. If you cloned the
-repo and ran `make sync`, prefix each command with `uv run` (or
-activate `.venv` first) so the console script is found:
+Run every command from the clone with the `uv run` prefix (or activate `.venv`
+first) so the console script is found. The sections after this one omit the
+prefix for brevity.
 
 ```bash
 # 1. Sync the card set into collection.db.
@@ -89,8 +83,8 @@ uv run kardscm export -f xlsx -o cards.xlsx
 # 4. Add a deck exported from the KARDS client.
 uv run kardscm deck add my-deck.txt
 
-# 5. Export a saved deck.
-uv run kardscm deck export -f xlsx -o deck.xlsx
+# 5. Add a saved deck to the exported cards.xlsx as a new sheet.
+uv run kardscm deck export -f xlsx -o cards.xlsx
 ```
 
 ## Language
@@ -120,8 +114,7 @@ kardscm sync --diff-report ./sync-report.md
 
 `sync` fetches the official card set, compares it with the local database, and
 shows a diff before writing changes. Any rejected prompt aborts the sync and
-leaves the database unchanged. The diff is shown on screen; nothing is written
-to disk unless you pass `--diff-report`.
+leaves the database unchanged.
 
 `--diff-only` prints the diff without modifying the database. `--yes`
 (short: `-y`) auto-approves every category for scripted runs.
@@ -150,10 +143,10 @@ kardscm export -f xlsx -o cards.xlsx
 kardscm export -f json -o cards.json
 ```
 
-The XLSX export is an exact replica of the web collection table: the same
-twelve columns in the same order (Nation, Name, Type, Rarity, Abilities,
-Extra abilities, Set, Quantity, Credits, Cost, Attack, Defense), with values
-localized to the active `--lang`.
+The XLSX export contains the whole collection with the same twelve columns as
+the web collection table, in the same order (Nation, Name, Type, Rarity,
+Abilities, Extra abilities, Set, Quantity, Credits, Cost, Attack, Defense), and
+values localized to the active `--lang`.
 
 The JSON export is a raw API-shape dump intended for downstream LLM use. It
 keeps raw API codes for faction/type/rarity/set, emits `title`/`text` as their
@@ -179,6 +172,7 @@ normalized.
 kardscm web
 kardscm web --port 9000        # short: -p
 kardscm web --no-browser
+kardscm web --host 0.0.0.0     # listen on all network interfaces
 kardscm --lang ru web
 ```
 
@@ -186,6 +180,10 @@ The web UI runs locally at `127.0.0.1:8765` by default. It provides collection
 browsing, sorting, filters, card details, quantity editing, and full
 **Sync** and **Export** flows so the browser is the only surface needed to
 manage a collection.
+
+`--host` changes the address the server binds to. The web UI has no login:
+anyone who can reach that address can edit quantities and run a sync. Admin mode
+accepts only localhost.
 
 Filtering by nation includes that nation's **exile** cards by default — cards
 that belong to another nation but can be played in its decks (for example the
@@ -213,17 +211,15 @@ two-phase:
    diff the CLI does, with a spinner while the request is in flight.
 2. Review the categorized diff (new / changed / reserve transitions /
    removed) and either **Apply changes** or **Cancel**. Cancel leaves
-   the database untouched; apply persists everything in one shot and
-   writes a Markdown diff report next to the working directory, just
-   like `kardscm sync`. When the API and the local database already
-   match, the modal collapses to a single "no changes" notice and
-   only `last_sync` metadata is touched.
+   the database untouched; apply persists everything in one shot. When
+   the API and the local database already match, the modal collapses to
+   a single "no changes" notice and only `last_sync` metadata is touched.
 
-Click **Export** to download the current collection. Pick **Excel
-(.xlsx)** or **JSON** — the browser receives the file directly; nothing
-is written to the server filesystem. The exported content matches
-`kardscm export -f <fmt>` exactly. The XLSX mirrors the web table you
-are viewing (same twelve columns, localized to the active language),
+Click **Export** to download the whole collection. Pick **Excel
+(.xlsx)** or **JSON** — the browser receives the file directly, and no
+copy stays on the server. The current filters and sorting are ignored: the
+exported content matches `kardscm export -f <fmt>` exactly. The XLSX has the
+same twelve columns as the web table, localized to the active language,
 while the JSON is a raw API-shape dump (raw codes, locale objects, ability
 arrays, plus quantity) that ignores `--lang`.
 
@@ -240,10 +236,15 @@ localized title/text for the active locale.
 
 Admin mode:
 
-- only starts on localhost
+- only starts on localhost: any `--host` other than `127.0.0.1`, `localhost`,
+  or `::1` is rejected
 - creates a timestamped database backup before startup
 - shows the backup path in a red banner
 - does not register admin routes unless `--admin` is passed
+
+Applying sync changes resets every extra-ability flag to the bundled seed
+(`kardscm/data/extra_abilities.toml`), so manual edits of these flags are lost.
+The sync diff does not show them.
 
 ## Decks
 
@@ -253,7 +254,7 @@ kardscm deck add *.txt
 kardscm deck add deck.txt -u
 kardscm deck add deck.txt -r
 kardscm deck delete
-kardscm deck export -f xlsx -o deck.xlsx
+kardscm deck export -f xlsx -o cards.xlsx
 kardscm deck export -f json -o deck.json
 ```
 
@@ -262,11 +263,17 @@ back to exile links when needed, checks collection quantities, and can update
 or replace existing data:
 
 - `--update` / `-u`: raise collection quantities to the deck's counts
-- `--replace` / `-r`: overwrite an existing saved deck with the same name
+- `--replace` / `-r`: overwrite an existing saved deck with the same name. Keep
+  the original TXT file: the saved deck is deleted before the cards in the new
+  file are checked, so a failed import can leave you without the deck.
 
 `deck add` only reports a quantity shortfall when the deck needs more copies
 than the collection records — a deck using fewer copies than you own is fine.
 Quantities are capped per rarity exactly as in the game.
+
+`deck export` asks which saved deck to export. With `-f xlsx` it adds the deck
+as a new sheet to an existing workbook and fails if the file does not exist, so
+create `cards.xlsx` first with `kardscm export -f xlsx -o cards.xlsx`.
 
 ## Deck File Format
 
@@ -302,11 +309,10 @@ Rules:
 The committed baseline at `kardscm/data/api_baseline.json` is the contract that
 sync drift is checked against. A contract change halts the sync and prints what
 changed; the observed shape is stored in the database. After reviewing the drift
-and updating any constants or translations, promote the reviewed shape (run from
-a clone; pipx users can drop the `uv run` prefix):
+and updating any constants or translations, promote the reviewed shape:
 
 ```bash
-uv run kardscm baseline accept
+kardscm baseline accept
 ```
 
 `baseline accept` promotes the shape from the last halted sync — exactly what
@@ -318,7 +324,7 @@ when none exists.
 
 - `collection.db`: local SQLite database
 - `collection.db.bak*`: local backups
-- `sync-diff-*.md`: sync reports, only when `--diff-report` is passed
+- sync report: the path you pass with `--diff-report`
 - export files: whatever path you pass with `-o`
 
 Generated local data is intentionally not part of the repository.
