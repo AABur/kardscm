@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,8 @@ from fastapi.testclient import TestClient
 from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
-from kardscm.web.app import _resolve_lang, create_app
+from kardscm.web.app import _resolve_lang, create_app, run
+from kardscm.web.deps import _open_conn
 
 _ZERO_ABILITIES = tuple(0 for _ in KNOWN_ABILITIES)
 _ABILITY_COLS = ", ".join(f"ability_{a}" for a in KNOWN_ABILITIES)
@@ -539,6 +542,46 @@ class TestAdminHostGuard:
         monkeypatch.setattr("uvicorn.run", fake_uvicorn_run)
         app_mod.run(db_path=db_path, host="127.0.0.1", admin=True, open_browser=False)
         assert started == ["127.0.0.1"]
+
+
+class TestLegacyDatabase:
+    """A pre-0.6.0 DB (`attributes` column) is rebuilt only after a backup."""
+
+    @pytest.fixture
+    def legacy_db(self, tmp_path: Path) -> Path:
+        path = tmp_path / "collection.db"
+        with closing(sqlite3.connect(path)) as conn:
+            conn.executescript(
+                """
+                CREATE TABLE cards (cardId TEXT PRIMARY KEY, attributes TEXT, quantity INTEGER);
+                CREATE TABLE decks (deck_id INTEGER PRIMARY KEY, name TEXT);
+                INSERT INTO cards VALUES ('abc', '["blitz"]', 3);
+                INSERT INTO decks VALUES (1, 'My Deck');
+                """
+            )
+        return path
+
+    @staticmethod
+    def _assert_backup_has_user_data(db: Path) -> None:
+        backup = db.with_name("collection.db.bak")
+        assert backup.exists()
+        with closing(sqlite3.connect(backup)) as conn:
+            assert conn.execute("SELECT cardId, quantity FROM cards").fetchall() == [("abc", 3)]
+            assert conn.execute("SELECT name FROM decks").fetchall() == [("My Deck",)]
+
+    def test_run_backs_up_before_rebuild(self, legacy_db: Path) -> None:
+        with pytest.raises(SystemExit) as exc_info:
+            run(db_path=legacy_db, open_browser=False)
+
+        self._assert_backup_has_user_data(legacy_db)
+        assert "Backup saved to" in str(exc_info.value)
+
+    def test_open_conn_backs_up_before_rebuild(self, legacy_db: Path) -> None:
+        with pytest.raises(SystemExit) as exc_info:
+            _open_conn(legacy_db)
+
+        self._assert_backup_has_user_data(legacy_db)
+        assert "Backup saved to" in str(exc_info.value)
 
 
 class TestLocaleWarningStrip:
