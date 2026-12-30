@@ -10,8 +10,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from kardscm.config import LanguageConfig
-from kardscm.constants import KNOWN_ABILITIES
-from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 from kardscm.helpers import extract_locale
 from kardscm.storage.database import (
     get_card_quantity_by_id,
@@ -33,7 +31,7 @@ from kardscm.web.deps import (
     card_filters_dep,
 )
 from kardscm.web.queries import ALLOWED_SORT_COLUMNS, CardFilters, query_cards
-from kardscm.web.translate import to_view
+from kardscm.web.translate import ability_filter_groups, to_view
 
 
 def create_collection_router(
@@ -86,10 +84,7 @@ def create_collection_router(
                     "rarities": [(r, cfg.rarity_names.get(r, r)) for r in RARITIES],
                     "sets": [(s, cfg.set_names.get(s, s)) for s in SETS],
                     "kredits": KREDITS_RANGE,
-                    "abilities": [(a, cfg.ability_names.get(a, a)) for a in KNOWN_ABILITIES],
-                    "extra_abilities": [
-                        (a, cfg.extra_ability_names.get(a, a)) for a in KNOWN_EXTRA_ABILITIES
-                    ],
+                    "ability_groups": ability_filter_groups(cfg),
                 },
                 "headers": cfg.export_headers,
                 "ui": cfg.ui_strings,

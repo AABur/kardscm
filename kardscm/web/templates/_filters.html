@@ -63,27 +63,18 @@
     {% endfor %}
   </fieldset>
 
+  {% for legend, param, options in facets.ability_groups %}
   <fieldset class="filter-group">
-    <legend>{{ ui.filter_abilities }}</legend>
-    {% for value, label in facets.abilities %}
+    <legend>{{ legend }}</legend>
+    {% for value, label in options %}
       <label class="chip">
-        <input type="checkbox" name="abilities" value="{{ value }}"
-          {% if value in filters.abilities %}checked{% endif %}>
+        <input type="checkbox" name="{{ param }}" value="{{ value }}"
+          {% if value in filters[param] %}checked{% endif %}>
         {{ label }}
       </label>
     {% endfor %}
   </fieldset>
-
-  <fieldset class="filter-group">
-    <legend>{{ ui.filter_extra_abilities }}</legend>
-    {% for value, label in facets.extra_abilities %}
-      <label class="chip">
-        <input type="checkbox" name="extra_abilities" value="{{ value }}"
-          {% if value in filters.extra_abilities %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
+  {% endfor %}
 
   <div class="filter-row">
     <input

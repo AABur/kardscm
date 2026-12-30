@@ -7,10 +7,12 @@ column. The query targets the existing `cards` table; no schema changes.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from kardscm.constants import KNOWN_ABILITIES, SPAWNABLE_SETS
-from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES, MECHANICS, SYNERGIES
+from kardscm.web.constants import ABILITY_LEVELS, COMBAT_KEYWORDS, OTHER_ABILITIES
 
 ALLOWED_SORT_COLUMNS: frozenset[str] = frozenset(
     {
@@ -60,6 +62,23 @@ def _title_expr(locale_key: str) -> str:
     return f"json_extract(title, '$.\"{locale_key}\"')"
 
 
+def _ability_group_columns(filters: CardFilters) -> Iterator[list[str]]:
+    """Yield the selected flag columns of each ability filter group.
+
+    Walks the known keys and not the user input, because column names cannot be
+    query parameters: an unknown key never reaches the SQL.
+    """
+    for group in (COMBAT_KEYWORDS, OTHER_ABILITIES):
+        yield [
+            f"ability_{name}"
+            for key in group
+            if key in filters.abilities
+            for name in ABILITY_LEVELS.get(key, (key,))
+        ]
+    for group in (MECHANICS, SYNERGIES):
+        yield [f"extra_ability_{key}" for key in group if key in filters.extra_abilities]
+
+
 def _build_where(filters: CardFilters, locale_key: str) -> tuple[list[str], list[object]]:
     where: list[str] = []
     params: list[object] = []
@@ -105,21 +124,10 @@ def _build_where(filters: CardFilters, locale_key: str) -> tuple[list[str], list
         where.append(f"kredits IN ({placeholders})")
         params.extend(filters.kredits)
 
-    if filters.abilities:
-        # Whitelist against KNOWN_ABILITIES — column names cannot be
-        # parameterized so unsafe input must be rejected before string
-        # interpolation. OR semantics: card matches if ANY selected
-        # ability is set.
-        valid = [a for a in filters.abilities if a in KNOWN_ABILITIES]
-        if valid:
-            clauses = " OR ".join(f"ability_{a} = 1" for a in valid)
-            where.append(f"({clauses})")
-
-    if filters.extra_abilities:
-        valid_extra = [a for a in filters.extra_abilities if a in KNOWN_EXTRA_ABILITIES]
-        if valid_extra:
-            clauses = " OR ".join(f"extra_ability_{a} = 1" for a in valid_extra)
-            where.append(f"({clauses})")
+    # OR inside a group, AND between groups, like nation and type.
+    for columns in _ability_group_columns(filters):
+        if columns:
+            where.append(f"({' OR '.join(f'{column} = 1' for column in columns)})")
 
     if filters.text_query:
         q_fold = filters.text_query.casefold()
