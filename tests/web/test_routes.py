@@ -170,7 +170,7 @@ class TestIndex:
     def test_index_renders_extra_ability_chip_labels(self, client: TestClient) -> None:
         r = client.get("/")
         # English labels from LANGUAGE_EN.extra_ability_names
-        assert "Pincer" in r.text
+        assert "Spitfire" in r.text
         assert "Resistance" in r.text
 
     def test_index_renders_ability_chip_labels(self, client: TestClient) -> None:
@@ -266,24 +266,28 @@ class TestCardsPartial:
         assert "Panzer" in r.text
 
     def test_filter_by_extra_ability(self, client: TestClient, db_path: Path) -> None:
-        # Mark sov_inf with pincer extra ability
+        # Mark sov_inf with legions extra ability
         with get_connection(db_path) as conn:
-            conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("sov_inf",))
+            conn.execute(
+                "UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("sov_inf",)
+            )
             conn.commit()
-        r = client.get("/cards", params={"extra_abilities": "pincer"})
+        r = client.get("/cards", params={"extra_abilities": "legions"})
         assert "Soviet Rifles" in r.text
         assert "Panzer" not in r.text
 
     def test_filter_by_multiple_extra_abilities_or(self, client: TestClient, db_path: Path) -> None:
         with get_connection(db_path) as conn:
-            conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("sov_inf",))
+            conn.execute(
+                "UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("sov_inf",)
+            )
             conn.execute(
                 "UPDATE cards SET extra_ability_resistance = 1 WHERE cardId = ?", ("ger_tank",)
             )
             conn.commit()
         r = client.get(
             "/cards",
-            params=[("extra_abilities", "pincer"), ("extra_abilities", "resistance")],
+            params=[("extra_abilities", "legions"), ("extra_abilities", "resistance")],
         )
         assert "Soviet Rifles" in r.text
         assert "Panzer" in r.text

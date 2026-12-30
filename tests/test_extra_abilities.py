@@ -1,15 +1,19 @@
-"""Tests for extra-abilities storage layer (Stage Этап 2)."""
+"""Tests for the extra_ability_* columns and the flags that rules put there."""
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 import pytest
 
-from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES
+from kardscm.constants import KNOWN_ABILITIES
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES, RULES_SHA256
+from kardscm.storage import extra_ability_flags
 from kardscm.storage.database import (
     _ensure_extra_ability_columns,
-    apply_extra_abilities_seed,
+    apply_extra_ability_rules,
+    get_metadata,
     initialize_schema,
 )
 
@@ -18,19 +22,29 @@ def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
 
 
-def _insert_minimal_card(conn: sqlite3.Connection, card_id: str, *, quantity: int = 0) -> None:
+def _en(value: str) -> str:
+    return json.dumps({"en-EN": value})
+
+
+def _insert_minimal_card(
+    conn: sqlite3.Connection, card_id: str, *, title: str = "{}", text: str | None = None
+) -> None:
     ability_cols = ", ".join(f"ability_{a}" for a in KNOWN_ABILITIES)
     ability_zeros = ", ".join("0" for _ in KNOWN_ABILITIES)
     conn.execute(
         f"""
         INSERT INTO cards (
-            cardId, faction, type, rarity, "set", title, kredits, quantity,
+            cardId, faction, type, rarity, "set", title, text, kredits,
             {ability_cols}
-        ) VALUES (?, 'Soviet', 'infantry', 'Standard', 'Base', '{{}}', 0, ?,
+        ) VALUES (?, 'Soviet', 'infantry', 'Standard', 'Base', ?, ?, 0,
             {ability_zeros})
         """,
-        (card_id, quantity),
+        (card_id, title, text),
     )
+
+
+def _flags(conn: sqlite3.Connection, key: str) -> dict[str, int]:
+    return dict(conn.execute(f"SELECT cardId, extra_ability_{key} FROM cards").fetchall())
 
 
 @pytest.fixture
@@ -100,81 +114,47 @@ class TestEnsureExtraAbilityColumns:
         c.close()
 
 
-class TestApplyExtraAbilitiesSeed:
-    def test_sets_flags_for_listed_cards(self, conn):
-        _insert_minimal_card(conn, "card_a")
-        _insert_minimal_card(conn, "card_b")
-        _insert_minimal_card(conn, "card_c")
+class TestApplyExtraAbilityRules:
+    def test_flags_follow_rules_and_reset(self, conn):
+        _insert_minimal_card(conn, "card_a", title=_en("T-34 1942"))
+        _insert_minimal_card(conn, "card_b", title=_en("OTHER"))
+        conn.execute("UPDATE cards SET extra_ability_t34 = 1 WHERE cardId = 'card_b'")
 
-        apply_extra_abilities_seed(conn, seed={"pincer": ["card_a", "card_b"]})
+        apply_extra_ability_rules(conn)
 
-        rows = conn.execute(
-            "SELECT cardId, extra_ability_pincer FROM cards ORDER BY cardId"
-        ).fetchall()
-        assert rows == [("card_a", 1), ("card_b", 1), ("card_c", 0)]
+        assert _flags(conn, "t34") == {"card_a": 1, "card_b": 0}
 
-    def test_resets_flag_when_card_removed_from_seed(self, conn):
-        _insert_minimal_card(conn, "card_a")
-        # First pass — card_a marked
-        apply_extra_abilities_seed(conn, seed={"pincer": ["card_a"]})
-        assert conn.execute(
-            "SELECT extra_ability_pincer FROM cards WHERE cardId = ?", ("card_a",)
-        ).fetchone() == (1,)
-        # Second pass — empty seed → flag must reset
-        apply_extra_abilities_seed(conn, seed={"pincer": []})
-        assert conn.execute(
-            "SELECT extra_ability_pincer FROM cards WHERE cardId = ?", ("card_a",)
-        ).fetchone() == (0,)
+    def test_text_is_matched_too(self, conn):
+        _insert_minimal_card(conn, "card_a", title=_en("OTHER"), text=_en("Muster a SISSI unit."))
+        apply_extra_ability_rules(conn)
+        assert _flags(conn, "sissi") == {"card_a": 1}
 
-    def test_ignores_unknown_ability_in_seed(self, conn):
-        _insert_minimal_card(conn, "card_a")
-        # Bogus ability key not in KNOWN_EXTRA_ABILITIES — must not raise
-        apply_extra_abilities_seed(conn, seed={"bogus_ability_x": ["card_a"]})
-        # No new column was added; pincer flag still 0
-        row = conn.execute(
-            "SELECT extra_ability_pincer FROM cards WHERE cardId = ?", ("card_a",)
-        ).fetchone()
-        assert row == (0,)
+    @pytest.mark.parametrize(
+        ("title", "text"),
+        [("{}", None), ('{"ru-RU": "T-34"}', ""), ("not json", "{}"), ("[]", "5")],
+    )
+    def test_card_without_english_text_is_skipped(self, conn, title, text):
+        _insert_minimal_card(conn, "card_a", title=title, text=text)
+        apply_extra_ability_rules(conn)
+        assert all(_flags(conn, key) == {"card_a": 0} for key in KNOWN_EXTRA_ABILITIES)
 
-    def test_ignores_unknown_card_id_in_seed(self, conn):
-        _insert_minimal_card(conn, "card_a")
-        # Seed lists a cardId that doesn't exist — must not raise
-        apply_extra_abilities_seed(conn, seed={"pincer": ["card_a", "no_such_card"]})
-        row = conn.execute(
-            "SELECT extra_ability_pincer FROM cards WHERE cardId = ?", ("card_a",)
-        ).fetchone()
-        assert row == (1,)
+    def test_changed_rules_apply_on_next_open(self, conn, monkeypatch):
+        _insert_minimal_card(conn, "card_a", title=_en("T-34 1942"))
+        monkeypatch.setattr(extra_ability_flags, "RULES_SHA256", "different")
 
-    def test_default_seed_loads_from_toml_file(self, conn):
-        # Without seed= arg, should load from kardscm/data/extra_abilities.toml.
-        # We just check it runs without error and one of the real cardIds gets
-        # the right flag (uses fixture's empty cards table → no rows updated,
-        # but no error either).
-        apply_extra_abilities_seed(conn)
-        # No cards in fixture — so just verify the columns exist (sanity)
-        cols = _table_columns(conn, "cards")
-        for ability in KNOWN_EXTRA_ABILITIES:
-            assert f"extra_ability_{ability}" in cols
+        initialize_schema(conn)
 
+        assert _flags(conn, "t34") == {"card_a": 1}
+        assert get_metadata(conn, "extra_abilities_seed_sha256") == "different"
 
-class TestSeedLoaderValidation:
-    """_load_extra_abilities_seed must fail fast on malformed TOML."""
+    def test_unchanged_rules_keep_manual_edits_on_next_open(self, conn):
+        _insert_minimal_card(conn, "card_a", title=_en("OTHER"))
+        conn.execute("UPDATE cards SET extra_ability_t34 = 1")
 
-    def test_rejects_string_in_cards_field(self, tmp_path, monkeypatch):
-        # cards = "abc" would silently coerce to ['a','b','c'] without validation
-        bad = tmp_path / "extra_abilities.toml"
-        bad.write_text('[abilities.pincer]\ncards = "abc"\n')
-        from kardscm.storage import seed_extra_abilities as seed_mod
+        initialize_schema(conn)
 
-        monkeypatch.setattr(seed_mod, "_EXTRA_ABILITIES_TOML", bad)
-        with pytest.raises(ValueError, match="cards must be an array of strings"):
-            seed_mod._load_extra_abilities_seed()
+        assert _flags(conn, "t34") == {"card_a": 1}
 
-    def test_rejects_non_string_element_in_cards(self, tmp_path, monkeypatch):
-        bad = tmp_path / "extra_abilities.toml"
-        bad.write_text("[abilities.pincer]\ncards = [123]\n")
-        from kardscm.storage import seed_extra_abilities as seed_mod
-
-        monkeypatch.setattr(seed_mod, "_EXTRA_ABILITIES_TOML", bad)
-        with pytest.raises(ValueError, match="cards must be an array of strings"):
-            seed_mod._load_extra_abilities_seed()
+    def test_stored_hash_describes_loaded_rules(self, conn):
+        # A running server must not record the hash of a file it has not loaded.
+        assert get_metadata(conn, "extra_abilities_seed_sha256") == RULES_SHA256

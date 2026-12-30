@@ -375,12 +375,12 @@ class TestAbilityFilter:
 class TestExtraAbilityFilter:
     @pytest.fixture
     def conn_with_extras(self, conn):
-        # Mark sov_inf_1 with pincer; sov_tank_1 with resistance; usa_order with pincer
-        conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("sov_inf_1",))
+        # Mark sov_inf_1 with legions; sov_tank_1 with resistance; usa_order with legions
+        conn.execute("UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("sov_inf_1",))
         conn.execute(
             "UPDATE cards SET extra_ability_resistance = 1 WHERE cardId = ?", ("sov_tank_1",)
         )
-        conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("usa_order",))
+        conn.execute("UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("usa_order",))
         conn.commit()
         return conn
 
@@ -394,9 +394,9 @@ class TestExtraAbilityFilter:
 
     def test_filter_by_multiple_extra_abilities_uses_or(self, conn_with_extras):
         result = query_cards(
-            conn_with_extras, CardFilters(extra_abilities=["pincer", "resistance"])
+            conn_with_extras, CardFilters(extra_abilities=["legions", "resistance"])
         )
-        # pincer: sov_inf_1, usa_order; resistance: sov_tank_1
+        # legions: sov_inf_1, usa_order; resistance: sov_tank_1
         assert set(_ids(result)) == {"sov_inf_1", "sov_tank_1", "usa_order"}
 
     def test_filter_unknown_extra_ability_silently_ignored(self, conn_with_extras):
@@ -404,10 +404,10 @@ class TestExtraAbilityFilter:
         assert len(result) == 5
 
     def test_extra_ability_combines_with_faction_via_and(self, conn_with_extras):
-        # Soviet ∩ pincer → only sov_inf_1 (usa_order has pincer but not Soviet)
+        # Soviet ∩ legions → only sov_inf_1 (usa_order has legions but not Soviet)
         result = query_cards(
             conn_with_extras,
-            CardFilters(factions=["Soviet"], extra_abilities=["pincer"]),
+            CardFilters(factions=["Soviet"], extra_abilities=["legions"]),
         )
         assert _ids(result) == ["sov_inf_1"]
 

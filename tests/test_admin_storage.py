@@ -155,12 +155,12 @@ class TestUpdateCardAdmin:
             update_card_admin(
                 conn,
                 "card-1",
-                {"extra_ability_pincer": 1},
+                {"extra_ability_legions": 1},
                 locale_key="en-EN",
             )
             conn.commit()
             (val,) = conn.execute(
-                "SELECT extra_ability_pincer FROM cards WHERE cardId = ?", ("card-1",)
+                "SELECT extra_ability_legions FROM cards WHERE cardId = ?", ("card-1",)
             ).fetchone()
         assert val == 1
 

@@ -582,7 +582,7 @@ class TestSyncRemovesDeckCard:
         report, _, _ = fetch_and_compute_diff(db_path, LANGUAGE_EN)
         assert is_empty(report)
 
-    @pytest.mark.parametrize("failing_step", ["delete_cards", "apply_extra_abilities_seed"])
+    @pytest.mark.parametrize("failing_step", ["delete_cards", "apply_extra_ability_rules"])
     def test_failed_step_leaves_database_unchanged(self, failing_step, db_path):
         before = self._state(db_path)
         with (
