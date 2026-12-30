@@ -201,10 +201,7 @@ Card columns follow the KARDS API shape where practical (`cardId`,
 Schema initialization also handles:
 
 - incompatible old `nation` schemas: fail with manual reset instructions
-- legacy `attributes` schema: drop and recreate all tables, then ask the user to
-  re-sync. `sync`, `export`, `update`, `deck`, and `baseline accept` first copy
-  the file to `collection.db.bak`. `kardscm web` does not, even with `--admin`:
-  it calls `initialize_schema` without the DB path, so the old data is lost
+- legacy `attributes` schema: backup, recreate, and ask the user to re-sync
 - extra-ability columns: idempotently add missing `extra_ability_*` columns
 - extra-ability seed freshness: reapply bundled seed when its hash changes
 
