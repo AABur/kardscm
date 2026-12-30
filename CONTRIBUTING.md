@@ -70,6 +70,7 @@ Root files are intentionally sparse:
 - `CONTRIBUTING.md`: developer and maintainer guide
 - `AGENTS.md`: coding-agent operating rules
 - `CLAUDE.md`: Claude-specific pointer to `AGENTS.md`
+- `CONTEXT.md`: domain glossary
 - `CHANGELOG.md`: release history
 - `Makefile`: common commands
 - `pyproject.toml` / `uv.lock`: package metadata and locked dependency graph
@@ -136,7 +137,10 @@ Card columns follow the KARDS API shape where practical (`cardId`,
 Schema initialization also handles:
 
 - incompatible old `nation` schemas: fail with manual reset instructions
-- legacy `attributes` schema: backup, recreate, and ask the user to re-sync
+- legacy `attributes` schema: drop and recreate all tables, then ask the user to
+  re-sync. `sync`, `export`, `update`, `deck`, and `baseline accept` first copy
+  the file to `collection.db.bak`. `kardscm web` does not, even with `--admin`:
+  it calls `initialize_schema` without the DB path, so the old data is lost
 - extra-ability columns: idempotently add missing `extra_ability_*` columns
 - extra-ability seed freshness: reapply bundled seed when its hash changes
 
@@ -202,8 +206,11 @@ data-derived contract snapshot.
 
 ## Extra Abilities
 
-Some KARDS abilities are visible in the game client but are not exposed by the
-official GraphQL API. Those are tracked as manually curated extra-ability flags.
+Extra abilities are tags maintained by hand in the seed file
+`kardscm/data/extra_abilities.toml`. Most of them are missing from the
+attributes that the official GraphQL API returns. `pincer` is now among those
+attributes (see `kardscm/data/api_baseline.json`), but its tags still come only
+from the seed file.
 
 Relevant files:
 
@@ -262,9 +269,10 @@ The web Sync and Export flows reuse the CLI orchestrators rather than
 re-implementing them:
 
 - `commands.fetch_and_compute_diff` performs the read-only fetch + diff
-  step. `commands.apply_sync_changes` performs the DB write + report
-  step. `commands.sync_collection` (the CLI orchestrator) composes both
-  with the typer prompts in between.
+  step. `commands.apply_sync_changes` performs the DB write, and writes
+  a report only when it receives `diff_report_path`, which the web flow
+  never passes. `commands.sync_collection` (the CLI orchestrator)
+  composes both with the typer prompts in between.
 - The web `POST /sync/start` route runs `fetch_and_compute_diff` in a
   thread, stashes the result in a per-app `dict[str, SyncSession]`, and
   renders the diff modal. `POST /sync/apply/{sync_id}` reuses the
@@ -275,8 +283,10 @@ re-implementing them:
   `BackgroundTask(os.unlink, ...)` cleanup hook. The CLI export path is
   unchanged.
 
-All blocking work (`scrape_cards`, DB writes, file writers) goes through
-`asyncio.to_thread` so the event loop stays responsive.
+The Sync and Export flows run their blocking work (`scrape_cards`, DB writes,
+file writers) through `asyncio.to_thread` so the event loop stays responsive.
+The admin save handler in `kardscm/web/admin.py` does not: it is `async` and
+writes to the DB directly on the event loop.
 
 For UI changes, inspect the rendered page in a browser before calling the work
 done.

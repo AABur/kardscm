@@ -85,7 +85,8 @@ generic field change.
 **Ability**:
 A named game mechanic a card has (guard, blitz, smokescreen, …). One concept
 regardless of source: regular abilities come from the card JSON in the
-GraphQL API; extra abilities are manually curated for mechanics the API does
-not expose. The split may be revisited — the game recently introduced its own
-categorization — but for now source is the only distinction.
+GraphQL API; extra abilities are tags maintained by hand in the seed file,
+even if the API also returns the mechanic. The split may be revisited — the
+game recently introduced its own categorization — but for now source is the
+only distinction.
 _Avoid_: Attribute
