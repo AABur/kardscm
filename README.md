@@ -129,9 +129,8 @@ leaves the database unchanged.
 When a removed card is part of a saved deck, the diff names the deck. Applying
 the change also removes the card from that deck.
 
-`--diff-only` prints the diff and applies none of it. When there are no changes,
-it still updates the `last_sync` and `language` metadata, like an ordinary sync.
-`--yes` (short: `-y`) auto-approves every category for scripted runs.
+`--diff-only` prints the diff without modifying the database. `--yes`
+(short: `-y`) auto-approves every category for scripted runs.
 
 The diff is shown on screen and no file is written. Pass `--diff-report PATH`
 to also save it as Markdown — useful for scripted runs where nobody is

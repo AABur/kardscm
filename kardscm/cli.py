@@ -114,7 +114,7 @@ def sync(
         bool,
         typer.Option(
             "--diff-only",
-            help="Print the diff; do not apply it.",
+            help="Print the diff; do not modify the DB.",
         ),
     ] = False,
     yes: Annotated[

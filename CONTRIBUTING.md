@@ -33,7 +33,7 @@ make help       # list available make targets
 make sync       # install runtime dependencies
 make sync-dev   # install runtime/dev dependencies
 make run        # show kardscm CLI help
-make sync-diff  # preview card-set sync without applying it
+make sync-diff  # preview card-set sync without DB changes
 make web        # start the local web UI
 make web-admin  # start admin web UI with DB backup
 make test       # pytest with coverage
