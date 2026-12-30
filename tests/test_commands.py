@@ -560,7 +560,7 @@ class TestExportDeck:
 
 class TestSelectDeck:
     def test_no_decks(self, db_connection):
-        with pytest.raises(SystemExit, match="No decks"):
+        with pytest.raises(SystemExit, match="No decks.*'kardscm deck add'"):
             _select_deck(db_connection)
 
     def test_valid_choice(self, db_connection):
@@ -1014,7 +1014,7 @@ class TestRemoveDeck:
         with get_connection(db_path) as conn:
             initialize_schema(conn)
             conn.commit()
-        with pytest.raises(SystemExit, match="No decks"):
+        with pytest.raises(SystemExit, match="No decks.*'kardscm deck add'"):
             remove_deck(db_path=db_path)
 
     def test_delete_all_confirmed(self, two_deck_db):

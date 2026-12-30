@@ -1,9 +1,11 @@
 """Tests for collection CLI (Typer-based)."""
 
+import re
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from typer.main import get_command
 from typer.testing import CliRunner
 
 from kardscm import __version__
@@ -26,7 +28,26 @@ def test_no_args_shows_help(runner) -> None:
 def test_version_flag(runner) -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert __version__ in result.output
+    assert result.output == f"kardscm {__version__}\n"
+
+
+def _walk_commands(command):
+    yield command
+    for sub in getattr(command, "commands", {}).values():
+        yield from _walk_commands(sub)
+
+
+def test_help_names_the_installed_command() -> None:
+    commands = list(_walk_commands(get_command(app)))
+    examples = [e for c in commands for e in re.findall(r"`([^`]+)`", c.epilog or "")]
+    assert examples
+    assert [e for e in examples if not e.startswith("kardscm ")] == []
+
+
+def test_deck_export_help_recommends_deck_add(runner) -> None:
+    output = " ".join(runner.invoke(app, ["deck", "export", "--help"]).output.split())
+    assert "deck add" in output
+    assert "deck import" not in output
 
 
 def test_sync_command(runner) -> None:

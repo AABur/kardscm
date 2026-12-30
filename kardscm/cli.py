@@ -59,7 +59,7 @@ class DeckExportFormat(StrEnum):
 
 def _version_callback(value: bool) -> None:
     if value:
-        print(f"kards {__version__}")
+        print(f"kardscm {__version__}")
         raise typer.Exit()
 
 
@@ -104,9 +104,9 @@ def main_callback(
 
 @app.command(
     epilog="Examples:\n\n"
-    "* `kards sync`\n\n"
-    "* `kards sync --diff-only`\n\n"
-    "* `kards sync --yes --diff-report ./diffs/today.md`",
+    "* `kardscm sync`\n\n"
+    "* `kardscm sync --diff-only`\n\n"
+    "* `kardscm sync --yes --diff-report ./diffs/today.md`",
 )
 def sync(
     ctx: typer.Context,
@@ -152,8 +152,8 @@ def sync(
 
 @app.command(
     epilog="Examples:\n\n"
-    "* `kards export -f xlsx -o cards.xlsx`\n\n"
-    "* `kards export -f json -o cards.json`",
+    "* `kardscm export -f xlsx -o cards.xlsx`\n\n"
+    "* `kardscm export -f json -o cards.json`",
 )
 def export(
     ctx: typer.Context,
@@ -176,7 +176,7 @@ def export(
 
 
 @app.command(
-    epilog="Examples:\n\n* `kards update -i cards.xlsx`",
+    epilog="Examples:\n\n* `kardscm update -i cards.xlsx`",
 )
 def update(
     ctx: typer.Context,
@@ -205,9 +205,9 @@ def update(
 @deck_app.command(
     "add",
     epilog="Examples:\n\n"
-    "* `kards deck add deck.txt`\n\n"
-    "* `kards deck add *.txt -u`\n\n"
-    "* `kards deck add deck.txt -r`",
+    "* `kardscm deck add deck.txt`\n\n"
+    "* `kardscm deck add *.txt -u`\n\n"
+    "* `kardscm deck add deck.txt -r`",
 )
 def deck_add(
     ctx: typer.Context,
@@ -242,7 +242,7 @@ def deck_add(
 
 @deck_app.command(
     "delete",
-    epilog="Examples:\n\n* `kards deck delete`",
+    epilog="Examples:\n\n* `kardscm deck delete`",
 )
 def deck_delete() -> None:
     """Delete a saved deck from the database.
@@ -256,8 +256,8 @@ def deck_delete() -> None:
 @deck_app.command(
     "export",
     epilog="Examples:\n\n"
-    "* `kards deck export -f xlsx -o cards.xlsx`\n\n"
-    "* `kards deck export -f json -o deck.json`",
+    "* `kardscm deck export -f xlsx -o cards.xlsx`\n\n"
+    "* `kardscm deck export -f json -o deck.json`",
 )
 def deck_export_cmd(
     ctx: typer.Context,
@@ -273,7 +273,7 @@ def deck_export_cmd(
     """Export a saved deck to XLSX or JSON.
 
     Select a deck interactively and write it to the specified
-    format. Run **deck import** first to add decks.
+    format. Run **deck add** first to add decks.
     """
     _validate_extension(file, f".{fmt.value}")
     export_deck(fmt.value, str(file), lang=_lang(ctx))
@@ -281,10 +281,10 @@ def deck_export_cmd(
 
 @app.command(
     epilog="Examples:\n\n"
-    "* `kards web`\n\n"
-    "* `kards web --port 9000 --no-browser`\n\n"
-    "* `kards --lang ru web`\n\n"
-    "* `kards --lang ru web --admin`",
+    "* `kardscm web`\n\n"
+    "* `kardscm web --port 9000 --no-browser`\n\n"
+    "* `kardscm --lang ru web`\n\n"
+    "* `kardscm --lang ru web --admin`",
 )
 def web(
     ctx: typer.Context,
