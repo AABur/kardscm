@@ -56,35 +56,43 @@ SQLite collection is built on the user's own machine.
 
 `kardscm` is distributed only from GitHub. It is not published to PyPI.
 
+To install the `kardscm` command directly from GitHub:
+
+```bash
+uv tool install git+https://github.com/AABur/kardscm.git
+```
+
+To work from a clone:
+
 ```bash
 git clone https://github.com/AABur/kardscm.git
 cd kardscm
 make sync
 ```
 
-Check the installed version with `uv run kardscm --version` (short: `-v`).
+After `uv tool install`, run `kardscm` directly. In a clone, prefix each command
+with `uv run` (or activate `.venv` first) so the console script is found. The
+examples below omit the prefix.
+
+Check the installed version with `kardscm --version` (short: `-v`).
 
 ## Quick Start
 
-Run every command from the clone with the `uv run` prefix (or activate `.venv`
-first) so the console script is found. The sections after this one omit the
-prefix for brevity.
-
 ```bash
 # 1. Sync the card set into collection.db.
-uv run kardscm sync
+kardscm sync
 
 # 2. Open the local browser UI and edit quantities.
-uv run kardscm web
+kardscm web
 
 # 3. Export your collection.
-uv run kardscm export -f xlsx -o cards.xlsx
+kardscm export -f xlsx -o cards.xlsx
 
 # 4. Add a deck exported from the KARDS client.
-uv run kardscm deck add my-deck.txt
+kardscm deck add my-deck.txt
 
-# 5. Add a saved deck to the exported cards.xlsx as a new sheet.
-uv run kardscm deck export -f xlsx -o cards.xlsx
+# 5. Export a saved deck.
+kardscm deck export -f xlsx -o deck.xlsx
 ```
 
 ## Language
@@ -254,7 +262,7 @@ kardscm deck add *.txt
 kardscm deck add deck.txt -u
 kardscm deck add deck.txt -r
 kardscm deck delete
-kardscm deck export -f xlsx -o cards.xlsx
+kardscm deck export -f xlsx -o deck.xlsx
 kardscm deck export -f json -o deck.json
 ```
 
@@ -263,17 +271,14 @@ back to exile links when needed, checks collection quantities, and can update
 or replace existing data:
 
 - `--update` / `-u`: raise collection quantities to the deck's counts
-- `--replace` / `-r`: overwrite an existing saved deck with the same name. Keep
-  the original TXT file: the saved deck is deleted before the cards in the new
-  file are checked, so a failed import can leave you without the deck.
+- `--replace` / `-r`: overwrite an existing saved deck with the same name
 
 `deck add` only reports a quantity shortfall when the deck needs more copies
 than the collection records — a deck using fewer copies than you own is fine.
 Quantities are capped per rarity exactly as in the game.
 
-`deck export` asks which saved deck to export. With `-f xlsx` it adds the deck
-as a new sheet to an existing workbook and fails if the file does not exist, so
-create `cards.xlsx` first with `kardscm export -f xlsx -o cards.xlsx`.
+`deck export` asks which saved deck to export. With `-f xlsx`, an existing
+workbook such as `cards.xlsx` keeps its sheets and gets the deck as a new one.
 
 ## Deck File Format
 
