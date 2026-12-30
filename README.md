@@ -40,7 +40,8 @@ SQLite collection is built on the user's own machine.
   cards.
 - Exports the collection to XLSX or JSON.
 - Updates card quantities from an edited XLSX export.
-- Imports, adds, replaces, deletes, and exports saved decks.
+- Adds decks from KARDS client TXT files; replaces, deletes, and exports saved
+  decks.
 - Provides a local browser UI for browsing, filtering, and editing quantities.
 - Provides an admin-only local mode for full card-field correction with an
   automatic database backup.
@@ -177,8 +178,10 @@ kardscm update -i cards.xlsx
 Only quantities are updated. Cards are matched by faction and title in the
 active language. Cards that only appear during a match (spawned cards and
 veteran versions) are skipped: they cannot be owned, and some share a title with
-an ordinary card. Whitespace differences such as NBSP and double spaces are
-normalized.
+an ordinary card. Keep the Set column in the spreadsheet: without it, the rows
+of these cards cannot be recognized and can overwrite the quantity of an
+ordinary card with the same name. Whitespace differences such as NBSP and double
+spaces are normalized.
 
 ## Web UI
 
@@ -272,7 +275,7 @@ kardscm deck export -f xlsx -o deck.xlsx
 kardscm deck export -f json -o deck.json
 ```
 
-`deck add` is the preferred import path. It looks up cards by faction, falls
+`deck add` is the only way to import a deck. It looks up cards by faction, falls
 back to exile links when needed, checks collection quantities, and can update
 or replace existing data:
 

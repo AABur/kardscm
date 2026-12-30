@@ -287,8 +287,10 @@ To update an extra ability:
 uv run python scripts/discover_extra_abilities.py pincer en
 ```
 
-Then edit `kardscm/data/extra_abilities.toml`. The seed is reapplied on
-`kardscm sync` and when the schema initializes after the file hash changes.
+Then edit `kardscm/data/extra_abilities.toml`. The seed is reapplied in two
+cases: when the schema initializes after the file hash changes (every command
+that opens the database initializes it), and when a sync applies a non-empty
+diff. A sync without changes does not reapply an unchanged seed.
 
 When adding a new extra ability key, update all of these together:
 
