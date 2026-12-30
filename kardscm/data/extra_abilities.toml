@@ -1,7 +1,7 @@
-# Manually-curated extra abilities — visible only in the game client UI,
-# not present in the GraphQL API. Edit this file and re-launch
-# `kardscm web` (or `kardscm sync`) to apply: changes are detected via
-# file hash and re-applied automatically.
+# Manually-curated extra abilities. Most of them are not present in the
+# GraphQL API (`pincer` now is, but its tags still come from this file).
+# Edit this file and re-launch `kardscm web` (or `kardscm sync`) to apply:
+# changes are detected via file hash and re-applied automatically.
 #
 # Each section is `[abilities.<key>]` where `<key>` must appear in
 # KNOWN_EXTRA_ABILITIES (kardscm/constants.py). The `cards` array lists

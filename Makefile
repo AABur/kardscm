@@ -23,7 +23,7 @@ sync-dev: ## Sync all dependencies including dev tools
 run: ## Show kardscm CLI help
 	@$(UV) run kardscm --help
 
-sync-diff: ## Preview catalog sync without modifying the database
+sync-diff: ## Preview card-set sync without applying it
 	@$(UV) run kardscm sync --diff-only
 
 web: ## Start the local web UI

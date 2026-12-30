@@ -190,7 +190,7 @@ def sync_collection(
         db_path: SQLite database path.
         lang: Active language code (e.g. "en", "ru"). Defaults to English.
         diff_only: If True, print the diff and return without prompting
-            or modifying the DB. Useful for previews and CI.
+            or applying it. An empty diff still updates the sync metadata.
         yes: If True, auto-approve every category without prompting.
         diff_report_path: Write a Markdown report to this path. Nothing is
             written when None; the diff is shown on screen either way.
