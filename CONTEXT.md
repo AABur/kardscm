@@ -66,7 +66,8 @@ the web UI.
 
 **Diff**:
 The comparison of card content between the local database and a fresh API
-pull: new cards, changed stats/text, reserve transitions, removed cards.
+pull: new cards, changed cards (title, categories, stats, abilities, text),
+reserve transitions, removed cards.
 The player reviews and approves a Diff before it is applied.
 _Avoid_: Drift (that word is for contract shape changes)
 
