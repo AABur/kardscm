@@ -114,7 +114,7 @@ def export_collection(
         raw_cards = fetch_cards(conn)
 
     if not raw_cards:
-        raise SystemExit("No cards in database. Run 'kards sync' first.")
+        raise SystemExit("No cards in database. Run 'kardscm sync' first.")
 
     if export_format == "xlsx":
         cards = [translate_card_for_export(card, lang_config) for card in raw_cards]

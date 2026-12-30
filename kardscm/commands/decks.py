@@ -46,7 +46,7 @@ def _select_deck(conn: sqlite3.Connection) -> dict:
     """
     decks = fetch_all_decks(conn)
     if not decks:
-        raise SystemExit("No decks in database. Run 'kards deck import' first.")
+        raise SystemExit("No decks in database. Run 'kardscm deck add' first.")
 
     print("Available decks:")
     for i, deck in enumerate(decks, 1):
@@ -176,7 +176,7 @@ def remove_deck(db_path: str = DEFAULT_DB_PATH) -> None:
         initialize_schema(conn, db_path)
         decks = fetch_all_decks(conn)
         if not decks:
-            raise SystemExit("No decks in database. Run 'kards deck import' first.")
+            raise SystemExit("No decks in database. Run 'kardscm deck add' first.")
 
         print("Available decks:")
         print("  0. Delete ALL decks")
