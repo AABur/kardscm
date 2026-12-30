@@ -136,7 +136,9 @@ Before tagging a release:
 
 - bump `version` in `pyproject.toml`
 - bump `__version__` in `kardscm/__init__.py`
+- run `uv lock` to update the project version in `uv.lock`
 - add a dated `CHANGELOG.md` entry
 - run `make check`
 
-The two version files must match the tag.
+The version in all three files must match the tag. The full process is in
+`CONTRIBUTING.md`.

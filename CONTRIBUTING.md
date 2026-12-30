@@ -227,8 +227,8 @@ observed shape is stashed in the database under the `drift_observed_snapshot`
 metadata key so it can be promoted later.
 
 A contract change means: a top-level or JSON key added or removed, a key
-becoming sparse, a new `faction`/`type`/`rarity`/ability value, or a sharp drop
-(>=10%) in card count. Benign content growth — new card sets, more cards — is not
+becoming sparse, a `faction`/`type`/`rarity`/ability value added or removed, or a
+sharp drop (>=10%) in card count. Benign content growth — new card sets, more cards — is not
 drift and never halts. Attributes that point at another card
 (`VeteranOf:<cardId>`, `BecomesVeteran:<cardId>`) are compared by kind only, since
 every expansion adds new pairs.

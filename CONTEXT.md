@@ -17,6 +17,7 @@ _Avoid_: Catalog
 **Faction**:
 The power a card belongs to (Soviet, USA, Britain, Germany, Japan, France,
 Italy, Poland, Finland, Anzac), named the way the game's data and API name it.
+Neutral is also a Faction value: it marks spawned cards that belong to no power.
 Use Faction everywhere internal: code, database, GraphQL, business logic.
 
 **Nation**:
@@ -73,8 +74,9 @@ _Avoid_: Drift (that word is for contract shape changes)
 
 **Drift**:
 A change in the *shape* of the API contract against the committed baseline:
-a field added or removed, a new faction/type/rarity/ability value. Drift
-halts sync until the player reviews and accepts the new baseline.
+a field added or removed, a field becoming sparse, a faction/type/rarity/ability
+value added or removed, a sharp drop in card count. Drift halts sync until the
+player reviews and accepts the new baseline.
 _Avoid_: Diff (that word is for card content changes)
 
 **Reserved**:

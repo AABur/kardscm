@@ -69,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spinner during the request), and shows a categorized preview (new /
   changed / reserve transitions / removed). Apply persists the
   changes; Cancel leaves the DB untouched. Empty diffs collapse to a
-  single "no changes" notice and only update `last_sync` metadata.
+  single "no changes" notice and only update the `last_sync` and `language`
+  metadata.
 - **Web UI Export flow**: an **Export** button opens a format
   selector (XLSX, JSON). The browser downloads the file
   directly; the server only uses a tempfile that is cleaned up after
@@ -116,14 +117,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   silently writing a report and continuing. Normal content growth — new card
   sets, more cards — is no longer treated as drift. The CLI exits non-zero with
   guidance; the web Sync flow shows a drift modal.
+- **`kardscm baseline accept` reads the shape from the database**, where the
+  halted sync stores it. Previously, it took the latest
+  `sync-schema-observed-*.json` file from the working directory.
+- **`kardscm sync` writes a diff report only on request.** Pass
+  `--diff-report PATH` to get one. Previously, a sync with changes always left a
+  `sync-diff-<timestamp>.md` file in the working directory.
+- **`kardscm deck add` accepts a deck that uses fewer copies than you own.**
+  Previously, any difference from the collection was an error, and `--update`
+  could lower a quantity. Now only a shortage is an error, and `--update` only
+  raises quantities.
+- **`kardscm update` and `kardscm deck add --update` apply the rarity caps.** A
+  higher quantity is saved as the cap, with a warning. Previously, only the web
+  UI enforced them.
 
 ### Removed
 
 - The `Special` and `OnlySpawnable` boxes in the set filter (web UI). The
   **spawnable** toggle shows these cards.
-- **CSV collection export.** The `kardscm export -f csv` format, the
-  `/export/csv` web route, the CSV button in the export modal, and the
-  `export_format_csv` locale string are gone. Use XLSX or JSON instead.
+- **CSV collection export.** The `kardscm export -f csv` format is gone. Use XLSX
+  or JSON instead.
+- **`kardscm deck import`.** Use `kardscm deck add` instead: it also finds exile
+  cards, checks quantities, and accepts several files.
 - `kardscm baseline init`. It blindly overwrote the baseline from the live API
   with no review, contradicting the new drift gate. A from-scratch baseline is
   auto-created on first sync; reviewed updates go through `baseline accept`.
