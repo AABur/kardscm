@@ -37,6 +37,32 @@ def _rule(key: str) -> ExtraAbilityRule:
         # The API sends a literal backslash-r-backslash-n, not a line break.
         ("destruction", "40 ROYAL MARINE", "Fight target enemy unit. \\r\\nDestruction: If", True),
         ("destruction", "OUT WITH THE OLD", "Trigger the destruction effects on a unit", False),
+        ("convert", "CAPITULATION", "All enemy units are Converted into ROUTED TROOPS.", True),
+        (
+            "routed_troops",
+            "CAPITULATION",
+            "All enemy units are Converted into ROUTED TROOPS.",
+            True,
+        ),
+        ("develop", "740th RIFLE REGIMENT", "Deployment: Develop ARCTIC CONVOY.", True),
+        ("forecast", "YOKOSUKA E14Y", "Deployment: Forecast.", True),
+        ("light_infantry", "503rd MOTORS", "Give your LIGHT INFANTRY units +1+1.", True),
+        ("resistance", "1er BCP", "Draw a card when the enemy draws a RESISTANCE order.", True),
+        ("legions", "PLAN WEST", "Muster two LEGIONS units.", True),
+        ("support_orders", "866th RIFLES", "Destruction: Add two BLASTS to your hand.", True),
+        ("spitfire", "RAF GROUND CREW", "Your Spitfires cost 2 less to deploy.", True),
+        ("naval", "HMS SCEPTRE", "", True),
+        ("naval", "USS FITCH", "", True),
+        ("naval", "KM TIRPITZ", "", True),
+        ("naval", "IJN MIKURA", "", True),
+        ("naval", "RM ROMA", "", True),
+        ("naval", "ORP ORZEŁ", "", True),
+        # The named cards belong to their own synergy without any text.
+        ("light_infantry", "LIGHT INFANTRY", "", True),
+        ("routed_troops", "ROUTED TROOPS", "", True),
+        ("resistance", "RESISTANCE", "", True),
+        ("legions", "LEGIONS", "", True),
+        ("support_orders", "PLAN", "", True),
     ],
 )
 def test_bundled_rules(key: str, title: str, text: str, expected: bool) -> None:
@@ -90,6 +116,15 @@ def test_bad_section_is_named(body: str) -> None:
 def test_double_quotes_error_explains_the_fix() -> None:
     body = '[abilities.bad]\ngroup = "synergy"\ntext = "\\bT-34"'
     with pytest.raises(ValueError, match="single quotes"):
+        parse_rules(body.encode())
+
+
+@pytest.mark.parametrize("table", ["ability.new", "new", "abilites.new"])
+def test_misspelled_table_is_named(table: str) -> None:
+    body = (
+        f"[abilities.ok]\ngroup = 'synergy'\ntitle = 'T'\n[{table}]\ngroup = 'synergy'\ntitle = 'T'"
+    )
+    with pytest.raises(ValueError, match=rf"unknown table: {table.split('.')[0]}\b"):
         parse_rules(body.encode())
 
 
