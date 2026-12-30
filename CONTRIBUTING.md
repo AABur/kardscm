@@ -115,6 +115,7 @@ kardscm/
   config.py           language lookup compatibility layer
   constants.py        URLs, GraphQL query, known ability keys, DB defaults
   diff.py             sync diff computation and rendering
+  extra_abilities.py  rules that tag cards with mechanics and synergies
   helpers.py          small parsing/text helpers
   models.py           TypedDict models used across modules
   scraping/           GraphQL probe, fetch, normalization, API baseline drift
@@ -122,10 +123,9 @@ kardscm/
   export/             collection and deck exporters
   importing/          KARDS client deck TXT parser
   locales/            TOML locale files and locale loader
-  data/               committed baseline/seed data
+  data/               committed API baseline and extra-ability rules
   web/                FastAPI + Jinja2 + HTMX local web UI
 tests/                pytest suite
-scripts/              maintainer helpers
 ```
 
 Root files are intentionally sparse:
@@ -202,8 +202,10 @@ Schema initialization also handles:
 
 - incompatible old `nation` schemas: fail with manual reset instructions
 - legacy `attributes` schema: backup, recreate, and ask the user to re-sync
+- ability columns: `_ensure_ability_columns` idempotently adds missing `ability_*`
+  columns; they stay 0 until the next sync
 - extra-ability columns: idempotently add missing `extra_ability_*` columns
-- extra-ability seed freshness: reapply bundled seed when its hash changes
+- extra-ability rules: apply them again when their hash changes
 
 ## Sync And API Drift
 
@@ -252,54 +254,81 @@ baseline file is missing; there is no separate init command.
 A new faction halts the sync; a new card set does not. Either way, update these
 together:
 
-- `kardscm/web/constants.py`: `FACTIONS`, `SETS`
+- `kardscm/web/constants.py`: `FACTIONS`, `SETS` (sets keep the order of the
+  official collection page)
 - `kardscm/constants.py`: `DECK_NATION_TO_DB` (factions only)
 - `kardscm/locales/*.toml`: `[factions]` and `[nation_display_names]`, or
   `[sets]`; use the official titles from kards.com
-- `kardscm/data/extra_abilities.toml`: tags for the new cards
+- `kardscm/data/extra_abilities.toml`: a new ship prefix in the `naval` rule, if
+  the set brings ships of another navy; other rules tag new cards by themselves
 
 `tests/test_constants.py` fails when an accepted baseline contains a faction or
 type that the filters, the deck importer, or the maintained locales miss. Card
 sets are not part of the baseline, so check those by hand.
+
+### New API Abilities
+
+A new ability value halts the sync. After accepting the baseline, update these
+together:
+
+- `kardscm/constants.py`: `KNOWN_ABILITIES`; also `ATTRIBUTE_TO_ABILITY` when the
+  API attribute has another name, as `BecomesVeteran` does
+- `kardscm/web/constants.py`: `COMBAT_KEYWORDS` or `OTHER_ABILITIES`, and
+  `ABILITY_LEVELS` when the ability has levels
+- `kardscm/locales/en.toml` and `kardscm/locales/ru.toml`: `[abilities]`
+
+`tests/test_constants.py` fails when a known ability has no filter checkbox.
+Existing databases get the new column by themselves.
 
 GraphQL introspection is not assumed to be available. Treat the baseline as a
 data-derived contract snapshot.
 
 ## Extra Abilities
 
-Extra abilities are tags maintained by hand in the seed file
-`kardscm/data/extra_abilities.toml`. Most of them are missing from the
-attributes that the official GraphQL API returns. `pincer` is now among those
-attributes (see `kardscm/data/api_baseline.json`), but its tags still come only
-from the seed file.
+Extra abilities are the mechanics and synergies that the GraphQL API does not mark
+on cards. Rules in `kardscm/data/extra_abilities.toml` find these cards by their
+English title and text. The result is stored in the `extra_ability_*` columns.
 
 Relevant files:
 
 ```text
-kardscm/constants.py                 KNOWN_EXTRA_ABILITIES
-kardscm/data/extra_abilities.toml    cardId seed lists
-scripts/discover_extra_abilities.py  live GraphQL search helper
+kardscm/data/extra_abilities.toml       rules, one section per filter checkbox
+kardscm/extra_abilities.py              loads and checks the rules at import
+kardscm/storage/extra_ability_flags.py  turns the rules into card flags
 ```
 
-To update an extra ability:
+To add a synergy, add a section to the rules file:
 
-```bash
-uv run python scripts/discover_extra_abilities.py pincer en
+```toml
+[abilities.t34]
+group = 'synergy'
+title = '^T-?34'
+text = '\bT-?34'
 ```
 
-Then edit `kardscm/data/extra_abilities.toml`. The seed is reapplied in two
-cases: when the schema initializes after the file hash changes (every command
-that opens the database initializes it), and when a sync applies a non-empty
-diff. A sync without changes does not reapply an unchanged seed.
+- `group` is `mechanic` or `synergy`: the filter group that shows the checkbox.
+  The order of the sections is the order of the checkboxes.
+- `title` and `text` are Python regular expressions; one of them is enough. A card
+  is tagged when either one matches.
+- Matching is case-sensitive, because the game prints card names in capitals:
+  `PLAN` is the card, "plan" is the word. Start a pattern with `(?i)` to ignore
+  case.
+- Write patterns in single quotes. In double quotes, TOML reads `\b` as a
+  backspace character.
 
-When adding a new extra ability key, update all of these together:
+Then add its name to `[extra_abilities]` in `kardscm/locales/en.toml` and
+`kardscm/locales/ru.toml`; other locales fall back to English. No Python change is
+needed. Check the result in the web UI: the filter must find the cards you expect
+and no others.
 
-- `KNOWN_EXTRA_ABILITIES`
-- `kardscm/data/extra_abilities.toml`
-- `kardscm/locales/en.toml`
-- any maintained translated locale
-- tests covering storage/web filtering behavior
-- README or this file if the workflow changes
+Do not rename a key: it is a column name, and the old column stays in existing
+databases.
+
+A mistake in the file stops every command with a message that names the section.
+The rules are applied in two cases: when the schema initializes after the rules
+have changed (every command that opens the database initializes it), and when a
+sync applies a non-empty diff. A sync without changes does not apply unchanged
+rules again.
 
 ## Locales
 

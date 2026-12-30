@@ -1,1 +1,1 @@
-"""Bundled non-code data files (TOML seeds)."""
+"""Bundled non-code data files (API baseline, extra-ability rules)."""

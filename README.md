@@ -46,8 +46,8 @@ SQLite collection is built on the user's own machine.
 - Provides an admin-only local mode for full card-field correction with an
   automatic database backup.
 - Tracks API contract drift against a committed baseline.
-- Adds manually curated extra-ability tags for game-client mechanics, most of
-  which the official GraphQL API does not expose.
+- Tags card mechanics and synergies that the official GraphQL API does not mark,
+  such as Destruction, Navy, or T-34.
 
 ## Requirements
 
@@ -165,9 +165,11 @@ The JSON export is a raw API-shape dump intended for downstream LLM use. It
 keeps raw API codes for faction/type/rarity/set, emits `title`/`text` as their
 stored locale objects, lists `attributes` and `extra_abilities` as arrays of
 raw keys, and adds the player's per-card `quantity`. It is **not** localized
-and is unaffected by `--lang`. Known limitation: attributes the API exposes but
-this tool does not recognize (for example `BecomesVeteran`) are dropped during
-normalization and therefore never appear in the JSON.
+and is unaffected by `--lang`. The `veteran` attribute stands for
+`BecomesVeteran:<cardId>` in the API: the unit upgrades into a veteran version.
+Known limitation: attributes the API exposes but this tool does not recognize
+(for example `VeteranOf`) are dropped during normalization and therefore never
+appear in the JSON.
 
 To update quantities from an edited spreadsheet:
 
@@ -201,6 +203,34 @@ manage a collection.
 `--host` changes the address the server binds to. The web UI has no login:
 anyone who can reach that address can edit quantities and run a sync. Admin mode
 accepts only localhost.
+
+The filters follow the [official collection
+page](https://www.kards.com/decks/collection), with ability filters on top.
+Several boxes checked in one group find cards that match any of them; boxes in
+different groups narrow the result:
+
+- **Combat Keywords**: Blitz, Guard, Smokescreen, Heavy Armor, Shock, Ambush,
+  Fury.
+- **Other abilities**: Bond, Veteran, Intel, Mobilize, Alpine, Covert, Salvage,
+  Pincer.
+- **Mechanics**: Destruction, Convert, Navy, Develop, Forecast.
+- **Synergies**: cards that work with a certain card or family, for example
+  Spitfire, SISSI, or T-34.
+
+So **Blitz** and **Guard** together find cards that have either one, while
+**Blitz** and **T-34** find the T-34 synergy cards that have Blitz. Heavy Armor
+and Intel have one box for all levels. The **7+** credits box finds every card
+that costs 7 or more.
+
+Mechanics and synergies are not marked in the API, so `kardscm` finds these cards
+by their English title and text.
+
+The search box looks in card names and texts. From three characters on, it also
+finds cards by the start of an ability, mechanic, or synergy name in the active
+language.
+
+After updating from version 0.9.0 or older, run `kardscm sync` once: **Veteran**
+and **Pincer** find no cards until then.
 
 Filtering by nation includes that nation's **exile** cards by default — cards
 that belong to another nation but can be played in its decks (for example the
@@ -260,11 +290,12 @@ Admin mode:
 - shows the backup path in a red banner
 - does not register admin routes unless `--admin` is passed
 
-Manual edits of extra-ability flags are not permanent. Every flag is reset to
-the bundled seed (`kardscm/data/extra_abilities.toml`) in two cases:
+Manual edits of extra-ability flags (mechanics and synergies) are not permanent.
+Every flag is set again from the bundled rules
+(`kardscm/data/extra_abilities.toml`) in two cases:
 
 - when you apply sync changes; the sync diff does not show the reset
-- when the seed file itself has changed, for example after updating `kardscm`;
+- when the rules themselves have changed, for example after updating `kardscm`;
   the reset happens the next time a command opens the database
 
 ## Decks

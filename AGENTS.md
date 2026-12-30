@@ -21,7 +21,7 @@ Operating instructions for coding agents working on `kardscm`.
 `kardscm` is a local-first KARDS collection and deck manager.
 
 The product is not a generic scraper and not an LLM assistant. Scraping,
-baseline drift checks, and manually curated extra abilities exist to support
+baseline drift checks, and rule-based extra abilities exist to support
 the local collection/deck workflow.
 
 ## Stack
@@ -60,8 +60,8 @@ kardscm/export/             XLSX/JSON collection and deck export
 kardscm/importing/          KARDS TXT deck parser
 kardscm/locales/            TOML locale loader and locale data
 kardscm/web/                local FastAPI/Jinja/HTMX web UI
-kardscm/data/               committed API baseline and extra-ability seed
-scripts/                    maintainer helpers
+kardscm/extra_abilities.py  extra-ability rule loader; owns the list of keys
+kardscm/data/               committed API baseline and extra-ability rules
 tests/                      pytest suite
 ```
 
@@ -103,8 +103,10 @@ under `docs/`.
   `web/translate.py`.
 - Keep locale strings in `kardscm/locales/*.toml`, not in Python code, unless
   the string is not user-facing.
-- Keep ability key changes synchronized across constants, locale files, seed
-  data, web filters, storage tests, and docs.
+- Keep API ability key changes synchronized across `constants.py`, the filter
+  groups in `web/constants.py`, locale files, storage tests, and docs.
+- Add mechanics and synergies only in `kardscm/data/extra_abilities.toml`, with a
+  name in `en.toml` and `ru.toml`. Do not list their keys in Python code.
 - Preserve user-managed `quantity` across syncs.
 - Admin mode must stay localhost-only and must keep the pre-start DB backup.
 
