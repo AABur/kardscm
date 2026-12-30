@@ -10,7 +10,7 @@ from kardscm.constants import (
     KNOWN_ABILITIES,
     KNOWN_EXTRA_ABILITIES,
     RARITY_MAX_QUANTITY,
-    VETERAN_SET,
+    SPAWNABLE_SETS,
 )
 from kardscm.models import CardDict
 
@@ -185,8 +185,9 @@ def update_quantity(
 ) -> tuple[int, list[str]]:
     """Update card quantities by faction and localized title.
 
-    Veteran versions are never updated: they share faction and title with
-    their base card, and only the base card can be owned.
+    Cards that only appear during a match (SPAWNABLE_SETS: spawned cards and
+    veteran versions) are never updated: they cannot be owned, and some share
+    faction and title with an ordinary card.
 
     Args:
         conn: SQLite connection instance.
@@ -200,6 +201,7 @@ def update_quantity(
     """
     updated = 0
     not_found = []
+    spawnable_placeholders = ",".join("?" for _ in SPAWNABLE_SETS)
 
     for faction, title, qty in updates:
         if not faction or not title:
@@ -209,9 +211,9 @@ def update_quantity(
 
         rows = conn.execute(
             "SELECT cardId, rarity FROM cards "
-            'WHERE faction = ? AND "set" != ? '
+            f'WHERE faction = ? AND "set" NOT IN ({spawnable_placeholders}) '
             "AND sanitize_text(json_extract(title, ?)) = sanitize_text(?)",
-            (faction, VETERAN_SET, f'$."{locale_key}"', title),
+            (faction, *SPAWNABLE_SETS, f'$."{locale_key}"', title),
         ).fetchall()
 
         if not rows:

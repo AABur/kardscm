@@ -170,8 +170,7 @@ DECK_NATION_TO_DB: dict[str, str] = {
 # Sets whose cards only appear during a match and can never be owned.
 # "Special" holds the veteran versions that units upgrade into; the official
 # site hides both sets from its default collection view.
-VETERAN_SET = "Special"
-SPAWNABLE_SETS: tuple[str, ...] = ("OnlySpawnable", VETERAN_SET)
+SPAWNABLE_SETS: tuple[str, ...] = ("OnlySpawnable", "Special")
 
 # === Rarity limits ===
 # Maximum copies of a card per rarity tier (API values, language-agnostic).

@@ -9,7 +9,7 @@ from openpyxl import load_workbook
 
 from kardscm.commands.utils import _emit_locale_warnings
 from kardscm.config import LanguageConfig, get_language_config
-from kardscm.constants import DEFAULT_DB_PATH, VETERAN_SET
+from kardscm.constants import DEFAULT_DB_PATH, SPAWNABLE_SETS
 from kardscm.export import (
     build_collection_headers,
     export_to_json,
@@ -36,8 +36,9 @@ def _read_xlsx_quantities(
     Column names are determined by the active LanguageConfig.
     Returns (faction_display, localized_title, quantity) tuples.
 
-    Rows of veteran versions are skipped: they share faction and title with
-    the base card, so their quantity would overwrite the base card's. The set
+    Rows of cards that only appear during a match (SPAWNABLE_SETS: spawned
+    cards and veteran versions) are skipped: some share faction and title with
+    an ordinary card, so their quantity would overwrite that card's. The set
     column that identifies them is optional; without it no row is skipped.
 
     Args:
@@ -76,7 +77,7 @@ def _read_xlsx_quantities(
         raise ValueError(f"Missing required columns: {expected}")
 
     set_col = next((i for i, cell in enumerate(ws[1]) if cell.value == headers_list[5]), None)
-    veteran_label = lang_config.set_names.get(VETERAN_SET, VETERAN_SET)
+    spawnable_labels = {lang_config.set_names.get(s, s) for s in SPAWNABLE_SETS}
 
     results = []
     for row in ws.iter_rows(min_row=2, values_only=False):
@@ -90,7 +91,7 @@ def _read_xlsx_quantities(
 
         if not faction or not title:
             continue
-        if set_col is not None and row[set_col].value == veteran_label:
+        if set_col is not None and row[set_col].value in spawnable_labels:
             continue
 
         qty = parse_int(qty_val)
