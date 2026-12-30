@@ -35,8 +35,9 @@ SQLite collection is built on the user's own machine.
 
 - Syncs the full KARDS card set, including reserved and spawnable cards.
 - Preserves user-managed card quantities across syncs.
-- Shows card-set changes before applying them: new cards, changed stats/text,
-  reserve transitions, and removed cards.
+- Shows card-set changes before applying them: new cards, changed cards
+  (title, categories, stats, abilities, text), reserve transitions, and removed
+  cards.
 - Exports the collection to XLSX or JSON.
 - Updates card quantities from an edited XLSX export.
 - Imports, adds, replaces, deletes, and exports saved decks.
@@ -124,6 +125,9 @@ kardscm sync --diff-report ./sync-report.md
 shows a diff before writing changes. Any rejected prompt aborts the sync and
 leaves the database unchanged.
 
+When a removed card is part of a saved deck, the diff names the deck. Applying
+the change also removes the card from that deck.
+
 `--diff-only` prints the diff without modifying the database. `--yes`
 (short: `-y`) auto-approves every category for scripted runs.
 
@@ -170,8 +174,10 @@ To update quantities from an edited spreadsheet:
 kardscm update -i cards.xlsx
 ```
 
-Only the quantity column is read. Cards are matched by faction and title in the
-active language. Whitespace differences such as NBSP and double spaces are
+Only quantities are updated. Cards are matched by faction and title in the
+active language. Cards that only appear during a match (spawned cards and
+veteran versions) are skipped: they cannot be owned, and some share a title with
+an ordinary card. Whitespace differences such as NBSP and double spaces are
 normalized.
 
 ## Web UI
