@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from functools import partial
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
@@ -11,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from kardscm.commands import apply_sync_changes, fetch_and_compute_diff
 from kardscm.config import LanguageConfig
-from kardscm.diff import is_empty
+from kardscm.diff import field_label, format_value, is_empty
 from kardscm.scraping import ApiContractDriftError, ApiUnavailableError
 from kardscm.web.deps import SyncSession
 
@@ -82,7 +83,8 @@ def create_sync_router(
                 "report": report,
                 "diff_headers": cfg.diff_headers,
                 "faction_names": cfg.faction_names,
-                "ability_names": cfg.ability_names,
+                "field_label": partial(field_label, lang_config=cfg),
+                "format_value": partial(format_value, lang_config=cfg),
             },
         )
 

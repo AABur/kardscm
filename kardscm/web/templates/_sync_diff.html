@@ -41,10 +41,10 @@
               <ul class="diff-fields">
                 {% for fc in change.changes %}
                   <li>
-                    <span class="diff-field-name">{{ fc.field }}:</span>
-                    <code class="diff-old">{{ fc.old }}</code>
+                    <span class="diff-field-name">{{ field_label(fc.field) }}:</span>
+                    <code class="diff-old">{{ format_value(fc.field, fc.old) }}</code>
                     →
-                    <code class="diff-new">{{ fc.new }}</code>
+                    <code class="diff-new">{{ format_value(fc.field, fc.new) }}</code>
                   </li>
                 {% endfor %}
               </ul>
