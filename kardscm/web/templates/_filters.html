@@ -54,11 +54,11 @@
 
   <fieldset class="filter-group filter-group-narrow">
     <legend>{{ headers[7] if headers else 'Kredits' }}</legend>
-    {% for value in facets.kredits %}
+    {% for value, label in facets.kredits %}
       <label class="chip chip-num">
         <input type="checkbox" name="kredits" value="{{ value }}"
           {% if value in filters.kredits %}checked{% endif %}>
-        {{ value }}
+        {{ label }}
       </label>
     {% endfor %}
   </fieldset>

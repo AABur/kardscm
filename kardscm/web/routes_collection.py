@@ -18,9 +18,9 @@ from kardscm.storage.database import (
 from kardscm.web.constants import (
     EDIT_MODE_COOKIE,
     FACTIONS,
-    KREDITS_RANGE,
+    KREDITS_OPTIONS,
     RARITIES,
-    SETS,
+    SET_FILTERS,
     TYPES,
 )
 from kardscm.web.deps import (
@@ -82,8 +82,8 @@ def create_collection_router(
                     "factions": [(f, cfg.faction_names.get(f, f)) for f in FACTIONS],
                     "types": [(t, cfg.type_names.get(t, t)) for t in TYPES],
                     "rarities": [(r, cfg.rarity_names.get(r, r)) for r in RARITIES],
-                    "sets": [(s, cfg.set_names.get(s, s)) for s in SETS],
-                    "kredits": KREDITS_RANGE,
+                    "sets": [(s, cfg.set_names.get(s, s)) for s in SET_FILTERS],
+                    "kredits": KREDITS_OPTIONS,
                     "ability_groups": ability_filter_groups(cfg),
                 },
                 "headers": cfg.export_headers,

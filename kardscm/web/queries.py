@@ -12,7 +12,12 @@ from dataclasses import dataclass, field
 
 from kardscm.constants import KNOWN_ABILITIES, SPAWNABLE_SETS
 from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES, MECHANICS, SYNERGIES
-from kardscm.web.constants import ABILITY_LEVELS, COMBAT_KEYWORDS, OTHER_ABILITIES
+from kardscm.web.constants import (
+    ABILITY_LEVELS,
+    COMBAT_KEYWORDS,
+    KREDITS_OPEN_END,
+    OTHER_ABILITIES,
+)
 
 ALLOWED_SORT_COLUMNS: frozenset[str] = frozenset(
     {
@@ -120,9 +125,15 @@ def _build_where(filters: CardFilters, locale_key: str) -> tuple[list[str], list
         params.extend(filters.sets)
 
     if filters.kredits:
-        placeholders = ",".join("?" for _ in filters.kredits)
-        where.append(f"kredits IN ({placeholders})")
-        params.extend(filters.kredits)
+        exact = [cost for cost in filters.kredits if cost < KREDITS_OPEN_END]
+        clauses = []
+        if exact:
+            clauses.append(f"kredits IN ({','.join('?' for _ in exact)})")
+            params.extend(exact)
+        if len(exact) < len(filters.kredits):
+            clauses.append("kredits >= ?")
+            params.append(KREDITS_OPEN_END)
+        where.append(f"({' OR '.join(clauses)})")
 
     # OR inside a group, AND between groups, like nation and type.
     for columns in _ability_group_columns(filters):
