@@ -28,12 +28,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Oceania Storm** and **Call to Arms** card sets in the web filter, with
   official names in all 12 locales.
 - Extra-ability tags for new cards: 3 Sissi and 9 Destruction.
+- **Exile-aware nation filter (web UI).** Filtering the collection by nation now
+  includes that nation's exile cards by default — cards of another nation that
+  can be played in its decks (for example the Polish *T-34 76 PL* under Soviet),
+  matching the game client. Unchecking the new **exiles** toggle (on by default)
+  restricts the view to the nation's own cards. The toggle is inert when no
+  nation is selected.
+- **Web UI Sync flow**: a **Sync** button in the page header opens a
+  confirmation modal, runs the same fetch + diff the CLI does (with a
+  spinner during the request), and shows a categorized preview (new /
+  changed / reserve transitions / removed). Apply persists the
+  changes; Cancel leaves the DB untouched. Empty diffs collapse to a
+  single "no changes" notice and only update `last_sync` metadata.
+- **Web UI Export flow**: an **Export** button opens a format
+  selector (XLSX, JSON). The browser downloads the file
+  directly; the server only uses a tempfile that is cleaned up after
+  the response is sent.
+- New CLI helpers `commands.fetch_and_compute_diff` and
+  `commands.apply_sync_changes` extracted from `sync_collection` so
+  the web routes can reuse the same logic without duplicating it.
+- `nav_sync`, `nav_export`, `sync_*`, and `export_*` UI strings added
+  to all 12 locale TOMLs.
 
 ### Changed
 
 - API baseline refreshed: new `permanent_pool` and `real_name` card fields and
   the `Anzac` faction.
-
 - **Collection export redesigned.** The JSON export is now a raw API-shape dump
   for downstream LLM use: raw codes for faction/type/rarity/set, `title`/`text`
   as their stored locale objects, `attributes` and `extra_abilities` as arrays
@@ -64,30 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   path has used `build_static_probe` (hardcoded constants) exclusively;
   the browser-based interceptor was unreachable dead code.
 
-### Added
-
-- **Exile-aware nation filter (web UI).** Filtering the collection by nation now
-  includes that nation's exile cards by default — cards of another nation that
-  can be played in its decks (for example the Polish *T-34 76 PL* under Soviet),
-  matching the game client. A new **exiles** toggle (on by default) restricts
-  the view to a nation's own cards. The toggle is inert when no nation is
-  selected.
-- **Web UI Sync flow**: a **Sync** button in the page header opens a
-  confirmation modal, runs the same fetch + diff the CLI does (with a
-  spinner during the request), and shows a categorized preview (new /
-  changed / reserve transitions / removed). Apply persists the
-  changes and writes the Markdown diff report; Cancel leaves the DB
-  untouched. Empty diffs collapse to a single "no changes" notice and
-  only update `last_sync` metadata.
-- **Web UI Export flow**: an **Export** button opens a format
-  selector (XLSX, JSON). The browser downloads the file
-  directly; the server only uses a tempfile that is cleaned up after
-  the response is sent.
-- New CLI helpers `commands.fetch_and_compute_diff` and
-  `commands.apply_sync_changes` extracted from `sync_collection` so
-  the web routes can reuse the same logic without duplicating it.
-- `nav_sync`, `nav_export`, `sync_*`, and `export_*` UI strings added
-  to all 12 locale TOMLs.
+## [0.9.0] - 2026-05-08
 
 ### Added
 
@@ -173,12 +170,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Binary `ability_*` columns** replace the `attributes` JSON blob (Stage 2).
   Breaking schema migration: existing databases are backed up automatically and
   recreated; users must re-run `kardscm sync` after upgrading.
-
-### Changed
-
-- WebUI initial release moved to this version (previously mis-dated to v0.5.0 in
-  the changelog stub). The web command and all its flags (`--port`, `--host`,
-  `--no-browser`, translatable UI) shipped with this migration.
 
 ## [0.5.2] - 2026-05-02
 
