@@ -113,7 +113,7 @@ anzac = "ANZAC"
 
 [ui_strings]
 page_title = "kardscm collection"
-search_placeholder = "search by name…"
+search_placeholder = "name, text or ability…"
 toggle_spawnable = "spawnable"
 toggle_reserved = "reserved"
 toggle_exiles = "exiles"

@@ -7,9 +7,10 @@ column. The query targets the existing `cards` table; no schema changes.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 
+from kardscm.config import LanguageConfig
 from kardscm.constants import KNOWN_ABILITIES, SPAWNABLE_SETS
 from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES, MECHANICS, SYNERGIES
 from kardscm.web.constants import (
@@ -43,6 +44,9 @@ SELECT_COLUMNS = (
     "reserved, image, can_create, exile, quantity, updated_at"
 )
 
+# Shorter texts would match many abilities at once.
+_MIN_ABILITY_QUERY_LENGTH = 3
+
 
 @dataclass(frozen=True)
 class CardFilters:
@@ -67,6 +71,31 @@ def _title_expr(locale_key: str) -> str:
     return f"json_extract(title, '$.\"{locale_key}\"')"
 
 
+def _fold_name(name: str) -> str:
+    """Fold case and "ё", which people usually type as "е"."""
+    return name.casefold().replace("ё", "е")
+
+
+def ability_columns_for_query(text_query: str, lang: LanguageConfig) -> list[str]:
+    """Find the abilities whose name starts with the search text.
+
+    Args:
+        text_query: Text from the search box.
+        lang: Active language; its ability names are searched.
+
+    Returns:
+        Flag columns for ``query_cards``. Empty for a text that is too short to
+        mean one ability.
+    """
+    prefix = _fold_name(text_query)
+    if len(prefix) < _MIN_ABILITY_QUERY_LENGTH:
+        return []
+    names = [(f"ability_{a}", lang.ability_names.get(a, a)) for a in KNOWN_ABILITIES] + [
+        (f"extra_ability_{a}", lang.extra_ability_names.get(a, a)) for a in KNOWN_EXTRA_ABILITIES
+    ]
+    return [column for column, name in names if _fold_name(name).startswith(prefix)]
+
+
 def _ability_group_columns(filters: CardFilters) -> Iterator[list[str]]:
     """Yield the selected flag columns of each ability filter group.
 
@@ -84,7 +113,9 @@ def _ability_group_columns(filters: CardFilters) -> Iterator[list[str]]:
         yield [f"extra_ability_{key}" for key in group if key in filters.extra_abilities]
 
 
-def _build_where(filters: CardFilters, locale_key: str) -> tuple[list[str], list[object]]:
+def _build_where(
+    filters: CardFilters, locale_key: str, ability_columns: Sequence[str]
+) -> tuple[list[str], list[object]]:
     where: list[str] = []
     params: list[object] = []
 
@@ -144,11 +175,13 @@ def _build_where(filters: CardFilters, locale_key: str) -> tuple[list[str], list
         q_fold = filters.text_query.casefold()
         text_expr = f"json_extract(text, '$.\"{locale_key}\"')"
         en_title_expr = "json_extract(title, '$.\"en-EN\"')"
-        where.append(
-            f"(uni_lower({_title_expr(locale_key)}) LIKE ?"
-            f" OR uni_lower({en_title_expr}) LIKE ?"
-            f" OR uni_lower({text_expr}) LIKE ?)"
-        )
+        clauses = [
+            f"uni_lower({_title_expr(locale_key)}) LIKE ?",
+            f"uni_lower({en_title_expr}) LIKE ?",
+            f"uni_lower({text_expr}) LIKE ?",
+            *(f"{column} = 1" for column in ability_columns),
+        ]
+        where.append(f"({' OR '.join(clauses)})")
         params.extend([f"%{q_fold}%", f"%{q_fold}%", f"%{q_fold}%"])
 
     if filters.owned_only:
@@ -176,9 +209,10 @@ def build_query(
     sort_col: str = "faction",
     sort_dir: str = "asc",
     locale_key: str = "en-EN",
+    ability_columns: Sequence[str] = (),
 ) -> tuple[str, tuple[object, ...]]:
     """Build a parametrized SELECT for the card table."""
-    where, params = _build_where(filters, locale_key)
+    where, params = _build_where(filters, locale_key, ability_columns)
     order_by = _build_order_by(sort_col, sort_dir, locale_key)
 
     where_clause = f" WHERE {' AND '.join(where)}" if where else ""
@@ -192,7 +226,21 @@ def query_cards(
     sort_col: str = "faction",
     sort_dir: str = "asc",
     locale_key: str = "en-EN",
+    ability_columns: Sequence[str] = (),
 ) -> list[dict]:
-    """Run a filtered/sorted SELECT and return rows as plain dicts."""
-    sql, params = build_query(filters, sort_col, sort_dir, locale_key)
+    """Run a filtered/sorted SELECT and return rows as plain dicts.
+
+    Args:
+        conn: SQLite connection instance.
+        filters: Active filters.
+        sort_col: Column to sort by; an unknown one means faction, then title.
+        sort_dir: "asc" or "desc".
+        locale_key: Locale key for titles and texts (e.g. "en-EN").
+        ability_columns: Result of ``ability_columns_for_query``. The text search
+            also finds cards that have one of these flags.
+
+    Returns:
+        Matching cards as raw database rows.
+    """
+    sql, params = build_query(filters, sort_col, sort_dir, locale_key, ability_columns)
     return [dict(row) for row in conn.execute(sql, params).fetchall()]

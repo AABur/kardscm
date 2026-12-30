@@ -30,7 +30,12 @@ from kardscm.web.deps import (
     _total_card_count,
     card_filters_dep,
 )
-from kardscm.web.queries import ALLOWED_SORT_COLUMNS, CardFilters, query_cards
+from kardscm.web.queries import (
+    ALLOWED_SORT_COLUMNS,
+    CardFilters,
+    ability_columns_for_query,
+    query_cards,
+)
 from kardscm.web.translate import ability_filter_groups, to_view
 
 
@@ -65,7 +70,14 @@ def create_collection_router(
     ) -> HTMLResponse:
         edit_mode = _is_edit_mode(request, admin=admin)
         with closing(_open_conn(db_path_resolved)) as conn:
-            rows = query_cards(conn, filters, sort, direction, cfg.locale_key)
+            rows = query_cards(
+                conn,
+                filters,
+                sort,
+                direction,
+                cfg.locale_key,
+                ability_columns_for_query(filters.text_query, cfg),
+            )
             total = _total_card_count(conn)
         cards = [to_view(row, cfg) for row in rows]
         return templates.TemplateResponse(
