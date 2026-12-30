@@ -98,8 +98,9 @@ def _bootstrap_extra_abilities_if_stale(conn: sqlite3.Connection) -> None:
       - fresh install (no hash stored)
       - upgrade adding new abilities or correcting cardId lists
     Skips when the seed is already up-to-date — preserves any future
-    per-card UI edits across restarts. Sync still calls
-    ``apply_extra_abilities_seed`` explicitly to re-apply authoritatively.
+    per-card UI edits across restarts. A sync that applies a non-empty diff
+    calls ``apply_extra_abilities_seed`` explicitly, even when the hash
+    matches; a sync without changes does not.
     """
     if not KNOWN_EXTRA_ABILITIES:
         return
