@@ -372,6 +372,66 @@ class TestAbilityFilter:
         assert _ids(result) == ["sov_inf_1"]
 
 
+class TestAbilityGroups:
+    @pytest.fixture
+    def group_conn(self) -> sqlite3.Connection:
+        conn = get_connection(":memory:")
+        initialize_schema(conn)
+        api_abilities = {
+            "a": {"blitz"},
+            "b": {"guard"},
+            "c": {"blitz", "bond"},
+            "d": {"heavyArmor2"},
+            "e": {"blitz"},
+            "f": set(),
+            "g": {"intel1"},
+            "h": {"intel3"},
+        }
+        rows = [
+            _make_card(card_id=card_id, abilities=frozenset(abilities))
+            for card_id, abilities in api_abilities.items()
+        ]
+        placeholders = ", ".join("?" for _ in rows[0])
+        conn.executemany(
+            f"""
+            INSERT INTO cards (
+                cardId, importId, imageUrl, thumbUrl, faction, type, rarity, "set",
+                title, text, kredits, attack, defense, {", ".join(_ABILITY_COLS)},
+                operationCost, reserved, image, can_create, exile, quantity
+            ) VALUES ({placeholders})
+            """,
+            rows,
+        )
+        for key, card_ids in {
+            "t34": ("e", "f"),
+            "sissi": ("a",),
+            "destruction": ("a", "f"),
+        }.items():
+            conn.executemany(
+                f"UPDATE cards SET extra_ability_{key} = 1 WHERE cardId = ?",
+                [(card_id,) for card_id in card_ids],
+            )
+        yield conn
+        conn.close()
+
+    @pytest.mark.parametrize(
+        ("abilities", "extras", "expected"),
+        [
+            pytest.param(["blitz", "guard"], [], "abce", id="or-inside-combat-keywords"),
+            pytest.param(["bond", "intel"], [], "cgh", id="or-inside-other-abilities"),
+            pytest.param(["blitz", "bond"], [], "c", id="and-between-ability-groups"),
+            pytest.param(["blitz"], ["t34"], "e", id="and-with-synergies"),
+            pytest.param([], ["t34", "sissi"], "aef", id="or-inside-synergies"),
+            pytest.param([], ["destruction", "sissi"], "a", id="and-mechanics-with-synergies"),
+            pytest.param(["heavyArmor"], [], "d", id="one-checkbox-for-all-armor-levels"),
+            pytest.param(["bogus"], ["bogus"], "abcdefgh", id="unknown-keys-are-ignored"),
+        ],
+    )
+    def test_ability_groups(self, group_conn, abilities, extras, expected):
+        result = query_cards(group_conn, CardFilters(abilities=abilities, extra_abilities=extras))
+        assert set(_ids(result)) == set(expected)
+
+
 class TestExtraAbilityFilter:
     @pytest.fixture
     def conn_with_extras(self, conn):

@@ -8,11 +8,19 @@ from kardscm.constants import (
     DECK_NATION_TO_DB,
     GRAPHQL_URL,
     GRAPHQL_VARIABLES,
+    KNOWN_ABILITIES,
     SPAWNABLE_SETS,
 )
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU, LANGUAGES, LanguageConfig
 from kardscm.scraping.baseline import load_baseline
-from kardscm.web.constants import FACTIONS, SETS, TYPES
+from kardscm.web.constants import (
+    ABILITY_LEVELS,
+    COMBAT_KEYWORDS,
+    FACTIONS,
+    OTHER_ABILITIES,
+    SETS,
+    TYPES,
+)
 
 
 def test_graphql_variables_include_reserved_and_spawnables():
@@ -70,3 +78,12 @@ class TestContentCoverage:
         ordinary_labels = {lang.set_names.get(s, s) for s in ordinary}
         spawnable_labels = {lang.set_names.get(s, s) for s in SPAWNABLE_SETS}
         assert ordinary_labels.isdisjoint(spawnable_labels)
+
+    def test_every_ability_has_a_checkbox(self):
+        """A new API ability must not be missing from the filters unnoticed."""
+        shown = [
+            name
+            for key in COMBAT_KEYWORDS + OTHER_ABILITIES
+            for name in ABILITY_LEVELS.get(key, (key,))
+        ]
+        assert sorted(shown) == sorted(KNOWN_ABILITIES)

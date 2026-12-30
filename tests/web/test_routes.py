@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -179,6 +180,18 @@ class TestIndex:
         assert "Blitz" in r.text
         assert "Guard" in r.text
 
+    def test_index_shows_four_ability_groups(self, client: TestClient) -> None:
+        r = client.get("/", params={"abilities": "heavyArmor", "extra_abilities": "t34"})
+        form = r.text.split('id="filters"')[1].split("</form>")[0]
+        legends = re.findall(r"<legend>(.*?)</legend>", form)
+        assert legends[-4:] == ["Combat Keywords", "Other abilities", "Mechanics", "Synergies"]
+        labels = [label.strip() for label in re.findall(r"<input[^>]*>([^<]*)</label>", form)]
+        assert "Heavy Armor" in labels
+        assert "Intel" in labels
+        assert "Heavy Armor 1" not in labels
+        checked = re.findall(r'name="(\w*abilities)" value="(\w+)"\s+checked', form)
+        assert checked == [("abilities", "heavyArmor"), ("extra_abilities", "t34")]
+
     def test_index_counter_visible(self, client: TestClient) -> None:
         r = client.get("/")
         # 3 visible (reserved excluded) of 4 total
@@ -255,7 +268,7 @@ class TestCardsPartial:
         assert "Panzer" not in r.text
 
     def test_filter_by_multiple_abilities_or(self, client: TestClient) -> None:
-        r = client.get("/cards", params=[("abilities", "blitz"), ("abilities", "heavyArmor1")])
+        r = client.get("/cards", params=[("abilities", "blitz"), ("abilities", "heavyArmor")])
         assert "Soviet Rifles" in r.text
         assert "Panzer" in r.text
 
