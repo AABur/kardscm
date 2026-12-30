@@ -11,7 +11,20 @@ make sync-dev
 
 This installs runtime and development dependencies through `uv`.
 
-Use `uv`, not direct `pip`, for project work.
+Use only `uv` for project work.
+
+### Secret Scanning Hook
+
+`.pre-commit-config.yaml` defines a gitleaks hook that blocks a commit when the
+staged changes contain a secret. Enable it once per clone:
+
+```bash
+uvx pre-commit install
+```
+
+The first commit after that takes longer, because pre-commit builds the hook. If
+a commit later fails with "`pre-commit` not found", run the command again: the
+installed hook can point into the `uv` cache, which may have been cleaned.
 
 ## Commands
 
@@ -42,6 +55,57 @@ uv run kardscm web --admin --no-browser
 uv run pytest tests/test_deck_parser.py -v
 ```
 
+## Reporting Bugs
+
+Search the [existing issues](https://github.com/AABur/kardscm/issues), open and
+closed, then open a new one with:
+
+- the exact command or web UI action, and the result you expected
+- the full output or error text
+- the output of `uv run kardscm --version` and `uv run python --version`, and
+  your operating system
+
+Issues are public. Do not attach `collection.db` or anything with credentials.
+
+## Branches And Pull Requests
+
+`main` changes only through pull requests.
+
+1. Create a branch from `main` named `type/short-topic`, with a type from
+   [Commit Messages](#commit-messages): `feat/exile-filter`, `fix/naval-cards`.
+2. Keep the branch to one purpose. Include the tests and docs for the change.
+3. Run `make check`. It reformats files in place, so commit the result.
+4. Open a pull request to `main` that says what changed, why, and how it was
+   verified. If it resolves an issue, add `Fixes #N` to the description.
+5. Wait for CI to pass. `.github/workflows/ci.yml` runs the lint, format, type,
+   and test checks on every pull request to `main`.
+
+## Commit Messages
+
+Use conventional commits: `type: description`, or `type(scope): description`
+when a scope helps.
+
+```text
+feat      new behavior
+fix       bug fix
+refactor  code change without behavior change
+docs      documentation
+test      tests
+config    tool and repository configuration
+chore     maintenance, dependencies, release prep
+style     formatting only
+ci        CI workflow
+```
+
+Write the description in the imperative and keep the first line near 50
+characters. Add a body when the reason is not obvious from the diff. Examples
+from the history:
+
+```text
+fix: hide veteran versions with spawnable cards
+test: add failing tests for exile collection filter
+```
+
 ## Project Shape
 
 ```text
@@ -70,6 +134,7 @@ Root files are intentionally sparse:
 - `CONTRIBUTING.md`: developer and maintainer guide
 - `AGENTS.md`: coding-agent operating rules
 - `CLAUDE.md`: Claude-specific pointer to `AGENTS.md`
+- `CONTEXT.md`: domain glossary
 - `CHANGELOG.md`: release history
 - `Makefile`: common commands
 - `pyproject.toml` / `uv.lock`: package metadata and locked dependency graph
@@ -202,8 +267,11 @@ data-derived contract snapshot.
 
 ## Extra Abilities
 
-Some KARDS abilities are visible in the game client but are not exposed by the
-official GraphQL API. Those are tracked as manually curated extra-ability flags.
+Extra abilities are tags maintained by hand in the seed file
+`kardscm/data/extra_abilities.toml`. Most of them are missing from the
+attributes that the official GraphQL API returns. `pincer` is now among those
+attributes (see `kardscm/data/api_baseline.json`), but its tags still come only
+from the seed file.
 
 Relevant files:
 
@@ -262,9 +330,10 @@ The web Sync and Export flows reuse the CLI orchestrators rather than
 re-implementing them:
 
 - `commands.fetch_and_compute_diff` performs the read-only fetch + diff
-  step. `commands.apply_sync_changes` performs the DB write + report
-  step. `commands.sync_collection` (the CLI orchestrator) composes both
-  with the typer prompts in between.
+  step. `commands.apply_sync_changes` performs the DB write, and writes
+  a report only when it receives `diff_report_path`, which the web flow
+  never passes. `commands.sync_collection` (the CLI orchestrator)
+  composes both with the typer prompts in between.
 - The web `POST /sync/start` route runs `fetch_and_compute_diff` in a
   thread, stashes the result in a per-app `dict[str, SyncSession]`, and
   renders the diff modal. `POST /sync/apply/{sync_id}` reuses the
@@ -275,33 +344,47 @@ re-implementing them:
   `BackgroundTask(os.unlink, ...)` cleanup hook. The CLI export path is
   unchanged.
 
-All blocking work (`scrape_cards`, DB writes, file writers) goes through
-`asyncio.to_thread` so the event loop stays responsive.
+The Sync and Export flows run their blocking work (`scrape_cards`, DB writes,
+file writers) through `asyncio.to_thread` so the event loop stays responsive.
+The admin save handler in `kardscm/web/admin.py` does not: it is `async` and
+writes to the DB directly on the event loop.
 
 For UI changes, inspect the rendered page in a browser before calling the work
 done.
 
 ## Release Process
 
-The package version must match in both files:
+The package version must match in all three files:
 
 ```text
 pyproject.toml
 kardscm/__init__.py
+uv.lock
 ```
 
 Release checklist:
 
-1. Update `CHANGELOG.md` with a dated release entry.
-2. Bump `version` in `pyproject.toml`.
-3. Bump `__version__` in `kardscm/__init__.py`.
-4. Run `make check`.
-5. Commit the release prep.
-6. Tag with `vX.Y.Z`.
-7. Push `main` and the tag.
-8. Create the GitHub release from the changelog notes.
+1. Create a release branch from `main`.
+2. Update `CHANGELOG.md` with a dated release entry.
+3. Bump `version` in `pyproject.toml`.
+4. Bump `__version__` in `kardscm/__init__.py`.
+5. Run `uv lock` to update the project version in `uv.lock`.
+6. Run `make check`.
+7. Commit the release prep, including `uv.lock`, and open a pull request to
+   `main`.
+8. After the merge, tag the merged commit on `main` and push only the tag:
 
-`make release` runs checks and prints this checklist. It does not tag or push.
+   ```bash
+   git switch main
+   git pull --ff-only
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+9. Create the GitHub release from the changelog notes.
+
+`make release` runs checks and prints a short release checklist. It does not tag
+or push. Where its hints differ from the steps above, follow the steps above.
 
 ## Documentation Maintenance
 
