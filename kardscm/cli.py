@@ -33,7 +33,7 @@ app = typer.Typer(
     rich_markup_mode="markdown",
 )
 deck_app = typer.Typer(
-    help="Import and export saved decks",
+    help="Add, delete, and export decks",
     no_args_is_help=True,
     rich_markup_mode="markdown",
 )

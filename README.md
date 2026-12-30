@@ -230,7 +230,8 @@ two-phase:
    removed) and either **Apply changes** or **Cancel**. Cancel leaves
    the database untouched; apply persists everything in one shot. When
    the API and the local database already match, the modal collapses to
-   a single "no changes" notice and only `last_sync` metadata is touched.
+   a single "no changes" notice and only the `last_sync` and `language`
+   metadata is updated.
 
 Click **Export** to download the whole collection. Pick **Excel
 (.xlsx)** or **JSON** — the browser receives the file directly, and no
@@ -259,9 +260,12 @@ Admin mode:
 - shows the backup path in a red banner
 - does not register admin routes unless `--admin` is passed
 
-Applying sync changes resets every extra-ability flag to the bundled seed
-(`kardscm/data/extra_abilities.toml`), so manual edits of these flags are lost.
-The sync diff does not show them.
+Manual edits of extra-ability flags are not permanent. Every flag is reset to
+the bundled seed (`kardscm/data/extra_abilities.toml`) in two cases:
+
+- when you apply sync changes; the sync diff does not show the reset
+- when the seed file itself has changed, for example after updating `kardscm`;
+  the reset happens the next time a command opens the database
 
 ## Decks
 

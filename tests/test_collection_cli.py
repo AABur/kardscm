@@ -115,7 +115,7 @@ def test_deck_no_args_shows_help(runner) -> None:
 
 def test_deck_help_shows_description(runner) -> None:
     result = runner.invoke(app, ["deck", "--help"])
-    assert "Import and export saved decks" in result.output
+    assert "Add, delete, and export decks" in result.output
 
 
 def test_lang_flag_forwarded_to_export(runner, tmp_path: Path) -> None:
