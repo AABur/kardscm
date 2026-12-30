@@ -298,6 +298,15 @@ class TestCardsPartial:
         assert "Soviet Rifles" in r.text
         assert "Panzer" not in r.text
 
+    def test_search_finds_ability_names_and_titles(self, client: TestClient) -> None:
+        # sov_inf has Blitz as an attribute only, not in its title or text.
+        by_ability = client.get("/cards", params={"q": "Blitz"}).text
+        assert "Soviet Rifles" in by_ability
+        assert "Panzer" not in by_ability
+        by_title = client.get("/cards", params={"q": "rifles"}).text
+        assert "Soviet Rifles" in by_title
+        assert "Panzer" not in by_title
+
     def test_filter_by_multiple_extra_abilities_or(self, client: TestClient, db_path: Path) -> None:
         with get_connection(db_path) as conn:
             conn.execute(

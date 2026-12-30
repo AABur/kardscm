@@ -8,8 +8,14 @@ import sqlite3
 import pytest
 
 from kardscm.constants import KNOWN_ABILITIES
+from kardscm.locales import LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
-from kardscm.web.queries import ALLOWED_SORT_COLUMNS, CardFilters, query_cards
+from kardscm.web.queries import (
+    ALLOWED_SORT_COLUMNS,
+    CardFilters,
+    ability_columns_for_query,
+    query_cards,
+)
 
 _ABILITY_COLS = [f"ability_{a}" for a in KNOWN_ABILITIES]
 
@@ -370,6 +376,38 @@ class TestAbilityFilter:
             CardFilters(factions=["Soviet"], abilities=["blitz"]),
         )
         assert _ids(result) == ["sov_inf_1"]
+
+
+class TestSearchByAbilityName:
+    @pytest.mark.parametrize(
+        ("query", "expected"),
+        [
+            pytest.param("Охрана", ["ability_guard"], id="full-name"),
+            pytest.param("охр", ["ability_guard"], id="start-of-name"),
+            pytest.param("ох", [], id="too-short"),
+            pytest.param("рана", [], id="not-the-start"),
+            pytest.param(
+                "тяжелая броня",
+                ["ability_heavyArmor1", "ability_heavyArmor2", "ability_heavyArmor3"],
+                id="e-instead-of-yo",
+            ),
+            pytest.param("Конверт", ["extra_ability_convert"], id="mechanic"),
+            pytest.param("", [], id="empty"),
+        ],
+    )
+    def test_ability_columns_for_query(self, query, expected):
+        assert ability_columns_for_query(query, LANGUAGE_RU) == expected
+
+    def test_named_ability_widens_the_text_search(self, conn):
+        filters = CardFilters(text_query="wehrmacht")
+        assert _ids(query_cards(conn, filters)) == ["ger_inf_1"]
+        found = query_cards(conn, filters, ability_columns=["ability_guard"])
+        assert set(_ids(found)) == {"ger_inf_1", "sov_tank_1"}
+
+    def test_other_filters_still_narrow_the_result(self, conn):
+        filters = CardFilters(text_query="wehrmacht", factions=["Germany"])
+        found = query_cards(conn, filters, ability_columns=["ability_guard"])
+        assert _ids(found) == ["ger_inf_1"]
 
 
 class TestKreditsOpenEnd:
