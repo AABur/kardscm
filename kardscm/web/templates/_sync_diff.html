@@ -23,6 +23,11 @@
               <li>
                 <span class="diff-faction">{{ faction_names.get(card.faction, card.faction) }}</span>
                 <span class="diff-title">{{ card.title | card_title }}</span>
+                {% if card.decks %}
+                  <ul class="diff-fields">
+                    <li>{{ diff_headers.removed_from_decks }}: {{ card.decks | join(', ') }}</li>
+                  </ul>
+                {% endif %}
               </li>
             {% endfor %}
           </ul>

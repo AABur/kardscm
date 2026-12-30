@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterable
 
 from kardscm.constants import DECK_NATION_TO_DB, KNOWN_ABILITIES
 from kardscm.models import DeckCardEntry, ParsedDeck
@@ -156,3 +157,28 @@ def fetch_deck_cards(conn: sqlite3.Connection, deck_id: int) -> list[dict]:
         (deck_id,),
     )
     return [dict(row) for row in cursor.fetchall()]
+
+
+def fetch_deck_names_by_card(
+    conn: sqlite3.Connection, card_ids: Iterable[str]
+) -> dict[str, list[str]]:
+    """Find which saved decks use the given cards.
+
+    Args:
+        conn: SQLite connection instance.
+        card_ids: cardId strings to look up.
+
+    Returns:
+        Deck names per cardId, in deck order. Cards that no deck uses are absent.
+    """
+    ids = list(card_ids)
+    placeholders = ",".join("?" for _ in ids)
+    rows = conn.execute(
+        "SELECT dc.card_id, d.name FROM deck_cards dc JOIN decks d USING (deck_id) "
+        f"WHERE dc.card_id IN ({placeholders}) ORDER BY d.deck_id",
+        ids,
+    ).fetchall()
+    names: dict[str, list[str]] = {}
+    for card_id, name in rows:
+        names.setdefault(card_id, []).append(name)
+    return names

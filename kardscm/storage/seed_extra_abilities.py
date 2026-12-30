@@ -48,7 +48,10 @@ def _load_extra_abilities_seed() -> dict[str, list[str]]:
 
 
 def apply_extra_abilities_seed(
-    conn: sqlite3.Connection, seed: dict[str, list[str]] | None = None
+    conn: sqlite3.Connection,
+    seed: dict[str, list[str]] | None = None,
+    *,
+    commit: bool = True,
 ) -> None:
     """Apply manually-curated extra-ability flags to the cards table.
 
@@ -61,6 +64,8 @@ def apply_extra_abilities_seed(
         conn: SQLite connection.
         seed: Mapping ``ability_key → [cardId, ...]``. If None, loads
             from the bundled ``kardscm/data/extra_abilities.toml``.
+        commit: Commit at the end. Pass False to make this write part of the
+            caller's transaction.
     """
     seed_provided = seed is not None
     if seed is None:
@@ -80,8 +85,9 @@ def apply_extra_abilities_seed(
     if not seed_provided:
         # Track the bundled seed file's hash so subsequent startups can
         # detect changes and re-apply automatically.
-        set_metadata(conn, _SEED_HASH_METADATA_KEY, _seed_file_hash())
-    conn.commit()
+        set_metadata(conn, _SEED_HASH_METADATA_KEY, _seed_file_hash(), commit=False)
+    if commit:
+        conn.commit()
 
 
 def _bootstrap_extra_abilities_if_stale(conn: sqlite3.Connection) -> None:
