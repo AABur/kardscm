@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from kardscm.locales import LANGUAGE_EN
+from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.scraping import ApiUnavailableError
 from kardscm.storage import (
     fetch_cards,
@@ -61,6 +61,25 @@ class TestSyncStart:
         # Diff modal must reference an apply URL with a session id.
         assert "/sync/apply/" in r.text
         assert "/sync/cancel/" in r.text
+
+    @pytest.mark.parametrize(
+        ("lang_config", "expected"),
+        [
+            (LANGUAGE_EN, ["Rarity:", "Standard", "Elite", "Exile:", "—", "Soviet Union"]),
+            (LANGUAGE_RU, ["Редкость:", "Стандартная", "Элитная", "Изгнание:", "Советский Союз"]),
+        ],
+    )
+    @patch("kardscm.commands.sync.scrape_cards")
+    def test_diff_modal_labels_and_translates_categories(
+        self, mock_scrape, lang_config, expected, db_path: Path, make_card
+    ) -> None:
+        mock_scrape.return_value = [make_card(kredits=2, rarity="Elite", exile="Soviet")]
+        client = TestClient(create_app(db_path, lang_config=lang_config))
+        r = client.post("/sync/start")
+        _, found, fields = r.text.partition('class="diff-fields"')
+        assert found, "no changed fields in the modal"
+        for text in expected:
+            assert text in fields
 
     @patch("kardscm.commands.sync.scrape_cards")
     def test_start_with_no_changes_renders_empty_modal_and_updates_metadata(

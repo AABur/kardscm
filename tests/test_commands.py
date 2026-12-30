@@ -237,6 +237,21 @@ class TestSyncCollection:
         deleted_ids = list(mock_delete.call_args[0][1])
         assert deleted_ids == ["B"]
 
+    @patch("kardscm.commands.sync.scrape_cards")
+    def test_rarity_only_change_is_saved(self, mock_scrape, tmp_path, make_card):
+        mock_scrape.return_value = [make_card(rarity="Elite")]
+        db_path = str(tmp_path / "sync.db")
+        with get_connection(db_path) as conn:
+            initialize_schema(conn)
+            upsert_cards(conn, [make_card(rarity="Standard")])
+            conn.execute("UPDATE cards SET quantity = 1")
+
+        sync_collection(db_path=db_path, yes=True)
+
+        with get_connection(db_path) as conn:
+            card = fetch_cards(conn)[0]
+        assert (card["rarity"], card["quantity"]) == ("Elite", 1)
+
     @patch("kardscm.commands.sync.get_language_config")
     @patch("kardscm.commands.sync.scrape_cards")
     def test_diff_report_custom_path(
