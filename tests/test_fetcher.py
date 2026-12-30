@@ -127,11 +127,40 @@ class TestFetchAllCards:
         result = fetch_all_cards(default_probe)
         assert result == []
 
-    def test_no_cards_key_stops(self, mock_httpx_client, default_probe):
-        mock_httpx_client.post.return_value = self._make_response({"data": {"something": "else"}})
+    @pytest.mark.parametrize(
+        "body",
+        [
+            None,
+            {},
+            {"data": None},
+            {"data": {"something": "else"}},
+            {"data": {"cards": None}},
+            {"data": {"cards": {}}},
+            {"data": {"cards": {"edges": None}}},
+        ],
+    )
+    @pytest.mark.parametrize("full_pages_before", [0, 1])
+    def test_page_without_card_list_raises(
+        self, mock_httpx_client, default_probe, full_pages_before, body
+    ):
+        # A partial list would reach the diff as "removed" cards.
+        full_page = [{"node": {"cardId": f"c{i}"}} for i in range(50)]
+        mock_httpx_client.post.side_effect = [
+            *[self._make_response(self._cards_response(full_page))] * full_pages_before,
+            self._make_response(body),
+        ]
 
-        result = fetch_all_cards(default_probe)
-        assert result == []
+        with pytest.raises(ApiUnavailableError, match="api.example.com.*no card list"):
+            fetch_all_cards(default_probe)
+
+    def test_empty_edges_after_full_page_ends_pagination(self, mock_httpx_client, default_probe):
+        full_page = [{"node": {"cardId": f"c{i}"}} for i in range(50)]
+        mock_httpx_client.post.side_effect = [
+            self._make_response(self._cards_response(full_page)),
+            self._make_response(self._cards_response([])),
+        ]
+
+        assert len(fetch_all_cards(default_probe)) == 50
 
     def test_limit_from_query_text(self, mock_httpx_client):
         mock_httpx_client.post.return_value = self._make_response(
