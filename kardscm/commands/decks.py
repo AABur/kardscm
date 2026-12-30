@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from pathlib import Path
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 from kardscm.commands.utils import _emit_locale_warnings
 from kardscm.config import get_language_config
@@ -264,6 +265,9 @@ def export_deck(
 ) -> None:
     """Export a deck to XLSX sheet or JSON file.
 
+    The XLSX format adds a sheet to the workbook at `filename`, or creates
+    the workbook when the file does not exist yet.
+
     Args:
         fmt: Export format ('json' or None for xlsx).
         filename: Output file path.
@@ -284,7 +288,11 @@ def export_deck(
     if fmt == "json":
         export_deck_to_json(deck_meta, deck_cards, filename, lang_config)
     else:
-        wb = load_workbook(filename)
+        if Path(filename).exists():
+            wb = load_workbook(filename)
+        else:
+            wb = Workbook()
+            wb.remove(wb.active)  # openpyxl adds an empty default sheet
         add_deck_sheet(
             wb,
             deck_meta,

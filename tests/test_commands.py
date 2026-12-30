@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from kardscm.commands import (
     add_deck,
@@ -491,6 +491,30 @@ class TestExportDeck:
         out = tmp_path / "deck.json"
         export_deck("json", str(out), db_path=deck_db_path)
         assert out.exists()
+
+    def test_export_xlsx_creates_missing_workbook(self, deck_db_path, tmp_path):
+        out = tmp_path / "deck.xlsx"
+        with patch("builtins.input", return_value="1"):
+            export_deck("xlsx", str(out), db_path=deck_db_path)
+
+        # Only the deck sheet: no empty default sheet from openpyxl.
+        wb = load_workbook(out)
+        assert wb.sheetnames == ["Test Deck"]
+        assert wb["Test Deck"].cell(row=9, column=1).value == "Alpha"
+
+    def test_export_xlsx_adds_sheet_to_existing_workbook(self, deck_db_path, tmp_path):
+        out = tmp_path / "cards.xlsx"
+        existing = Workbook()
+        existing.active.title = "Collection"
+        existing.active["A1"] = "keep me"
+        existing.save(out)
+
+        with patch("builtins.input", return_value="1"):
+            export_deck("xlsx", str(out), db_path=deck_db_path)
+
+        wb = load_workbook(out)
+        assert wb.sheetnames == ["Collection", "Test Deck"]
+        assert wb["Collection"]["A1"].value == "keep me"
 
     @patch("kardscm.commands.decks.get_language_config")
     @patch("kardscm.commands.decks._select_deck")
