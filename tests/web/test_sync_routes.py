@@ -158,6 +158,30 @@ class TestSyncApply:
         assert r.status_code == 404
 
 
+class TestSyncRemovesDeckCard:
+    @patch("kardscm.commands.sync.scrape_cards")
+    def test_modal_names_the_deck_and_apply_succeeds(
+        self, mock_scrape, client: TestClient, db_path: Path, make_card
+    ) -> None:
+        with get_connection(db_path) as conn:
+            conn.execute("INSERT INTO decks (name, major_power) VALUES ('My <Deck>', 'usa')")
+            conn.execute(
+                "INSERT INTO deck_cards (deck_id, card_id, quantity, cost) "
+                "VALUES (1, 'card-1', 2, 1)"
+            )
+        mock_scrape.return_value = [make_card(cardId="other")]
+
+        start = client.post("/sync/start")
+        assert "Removed from decks: My &lt;Deck&gt;" in " ".join(start.text.split())
+
+        r = client.post(f"/sync/apply/{_extract_sync_id(start.text)}")
+        assert r.status_code == 200
+        with get_connection(db_path) as conn:
+            assert [c["cardId"] for c in fetch_cards(conn)] == ["other"]
+            assert conn.execute("SELECT count(*) FROM decks").fetchone()[0] == 1
+            assert conn.execute("SELECT count(*) FROM deck_cards").fetchone()[0] == 0
+
+
 class TestSyncCancel:
     @patch("kardscm.commands.sync.scrape_cards")
     def test_cancel_clears_session(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 from unittest.mock import patch
 
@@ -22,15 +23,18 @@ from kardscm.commands import (
 )
 from kardscm.commands.decks import _select_deck
 from kardscm.commands.export import _read_xlsx_quantities
-from kardscm.locales import LANGUAGE_EN
+from kardscm.diff import format_console_report, format_markdown_report, is_empty
+from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.scraping import ApiUnavailableError
 from kardscm.storage import (
     fetch_all_decks,
     fetch_cards,
+    fetch_deck_cards,
     get_connection,
     initialize_schema,
     insert_deck,
     insert_deck_cards,
+    set_metadata,
     upsert_cards,
 )
 
@@ -447,6 +451,113 @@ class TestApplySyncChanges:
         mock_delete.assert_called_once()
         deleted_ids = list(mock_delete.call_args[0][1])
         assert deleted_ids == ["B"]
+
+
+class TestSyncRemovesDeckCard:
+    """The API dropped a card that saved decks use."""
+
+    @pytest.fixture()
+    def db_path(self, tmp_path, make_card):
+        """Alpha and Bravo, a deck with both, a deck with Bravo only."""
+        path = str(tmp_path / "sync.db")
+        alpha = {"nation": "usa", "name": "Alpha", "quantity": 1, "cost": 1}
+        bravo = {"nation": "usa", "name": "Bravo", "quantity": 2, "cost": 1}
+        with get_connection(path) as conn:
+            initialize_schema(conn)
+            upsert_cards(
+                conn,
+                [
+                    make_card(cardId="A", kredits=2),
+                    make_card(cardId="B", title=json.dumps({"en-EN": "Bravo", "ru-RU": "Браво"})),
+                ],
+            )
+            for name, cards in (("Both", [alpha, bravo]), ("Only Bravo", [bravo])):
+                deck = {"name": name, "major_power": "usa", "ally": None, "hq": None}
+                deck_id = insert_deck(conn, {**deck, "deck_code": None, "cards": []})
+                insert_deck_cards(conn, deck_id, cards, "en-EN")
+        return path
+
+    @pytest.fixture(autouse=True)
+    def api_without_bravo(self, make_card):
+        with patch("kardscm.commands.sync.scrape_cards") as mock_scrape:
+            mock_scrape.return_value = [make_card(cardId="A", kredits=5)]
+            yield
+
+    @staticmethod
+    def _state(db_path):
+        with get_connection(db_path) as conn:
+            return {
+                "kredits": {c["cardId"]: c["kredits"] for c in fetch_cards(conn)},
+                "decks": {
+                    d["name"]: [c["deck_quantity"] for c in fetch_deck_cards(conn, d["deck_id"])]
+                    for d in fetch_all_decks(conn)
+                },
+                "last_sync": conn.execute(
+                    "SELECT value FROM metadata WHERE key = 'last_sync'"
+                ).fetchone(),
+            }
+
+    def test_card_leaves_collection_and_every_deck(self, db_path):
+        sync_collection(db_path=db_path, yes=True)
+
+        state = self._state(db_path)
+        assert state["kredits"] == {"A": 5}
+        assert state["decks"] == {"Both": [1], "Only Bravo": []}
+
+        # The next sync has nothing left to do.
+        report, _, _ = fetch_and_compute_diff(db_path, LANGUAGE_EN)
+        assert is_empty(report)
+
+    @pytest.mark.parametrize("failing_step", ["delete_cards", "apply_extra_abilities_seed"])
+    def test_failed_step_leaves_database_unchanged(self, failing_step, db_path):
+        before = self._state(db_path)
+        with (
+            patch(
+                f"kardscm.commands.sync.{failing_step}",
+                side_effect=sqlite3.OperationalError("disk I/O error"),
+            ),
+            pytest.raises(sqlite3.OperationalError),
+        ):
+            sync_collection(db_path=db_path, yes=True)
+
+        assert self._state(db_path) == before
+
+    def test_failed_last_write_leaves_database_unchanged(self, db_path):
+        def fail_on_language(conn, key, value, **kwargs):
+            if key == "language":
+                raise sqlite3.OperationalError("disk I/O error")
+            set_metadata(conn, key, value, **kwargs)
+
+        before = self._state(db_path)
+        with (
+            patch("kardscm.commands.sync.set_metadata", side_effect=fail_on_language),
+            pytest.raises(sqlite3.OperationalError),
+        ):
+            sync_collection(db_path=db_path, yes=True)
+
+        assert self._state(db_path) == before
+
+    @pytest.mark.parametrize(
+        ("lang_config", "line"),
+        [
+            (LANGUAGE_EN, "Removed from decks: Both, Only Bravo"),
+            (LANGUAGE_RU, "Удаляется из колод: Both, Only Bravo"),
+        ],
+    )
+    def test_diff_names_the_decks(self, lang_config, line, db_path):
+        report, _, timestamp = fetch_and_compute_diff(db_path, lang_config)
+
+        assert line in format_console_report(report, lang_config)
+        assert f"  - {line}" in format_markdown_report(report, lang_config, timestamp)
+
+    def test_diff_mentions_no_decks_for_unused_card(self, db_path):
+        with get_connection(db_path) as conn:
+            conn.execute("DELETE FROM decks")
+        report, _, _ = fetch_and_compute_diff(db_path, LANGUAGE_EN)
+
+        out = format_console_report(report, LANGUAGE_EN)
+        assert "Bravo" in out
+        assert "decks" not in out
 
 
 class TestExportDeck:
