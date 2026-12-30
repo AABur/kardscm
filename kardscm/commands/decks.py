@@ -75,7 +75,8 @@ def add_deck(
     """Add a deck from TXT file with exile card support and quantity check.
 
     Raises RuntimeError (not SystemExit) so the CLI can collect errors
-    across multiple files and report a batch summary.
+    across multiple files and report a batch summary. Any failure leaves the
+    database unchanged, including the deck that `replace` was to overwrite.
 
     Args:
         filename: Path to deck TXT file.
@@ -106,8 +107,6 @@ def add_deck(
                 raise RuntimeError(
                     f"Deck '{deck['name']}' already exists (id={existing['deck_id']})"
                 )
-            delete_deck(conn, existing["deck_id"])
-            conn.commit()
 
         # Resolve card IDs with exile fallback
         not_found = []
@@ -146,6 +145,10 @@ def add_deck(
                 "Re-run with --update (-u) to raise collection quantities."
             )
 
+        # One transaction for every write below: the connection context manager
+        # rolls all of them back on error, so a failure keeps the old deck.
+        if existing:
+            delete_deck(conn, existing["deck_id"])
         deck_id = insert_deck(conn, deck)
         insert_deck_cards(
             conn,
@@ -154,12 +157,9 @@ def add_deck(
             lang_config.locale_key,
             use_exile_fallback=True,
         )
-        conn.commit()
-
-        if update and shortfalls:
-            for _, card_id, deck_qty, _ in shortfalls:
-                update_card_quantity_by_id(conn, card_id, deck_qty)
-            conn.commit()
+        # Shortfalls get this far only with --update.
+        for _, card_id, deck_qty, _ in shortfalls:
+            update_card_quantity_by_id(conn, card_id, deck_qty)
 
     logger.info("Deck '%s' added (%d cards)", deck["name"], len(deck["cards"]))
 
