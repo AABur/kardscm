@@ -104,6 +104,50 @@ class TestUpdateCollection:
         assert cards[0]["quantity"] == 3
 
 
+class TestUpdateCollectionVeterans:
+    """A veteran version shares nation and title with its base card."""
+
+    @staticmethod
+    def _quantities(db_path):
+        with get_connection(db_path) as conn:
+            return {c["cardId"]: c["quantity"] for c in fetch_cards(conn)}
+
+    @pytest.fixture(params=["base first", "veteran first"])
+    def db_path(self, request, tmp_path, make_card):
+        cards = [make_card(cardId="alpha"), make_card(cardId="alpha_vet", set="Special")]
+        if request.param == "veteran first":
+            cards.reverse()
+        path = str(tmp_path / "test.db")
+        with get_connection(path) as conn:
+            initialize_schema(conn)
+            upsert_cards(conn, cards)
+            conn.execute("UPDATE cards SET quantity = 2 WHERE cardId = 'alpha'")
+        return path
+
+    @pytest.mark.parametrize("lang", ["en", "ru"])
+    def test_unedited_round_trip_changes_nothing(self, db_path, tmp_path, lang):
+        xlsx = str(tmp_path / "cards.xlsx")
+        export_collection("xlsx", xlsx, db_path=db_path, lang=lang)
+        update_collection(xlsx, db_path=db_path, lang=lang)
+
+        assert self._quantities(db_path) == {"alpha": 2, "alpha_vet": 0}
+
+    @pytest.mark.parametrize("veteran_row_first", [False, True])
+    def test_only_the_base_row_counts(self, db_path, tmp_path, veteran_row_first):
+        rows = [("USA", "Alpha", "Base", 3), ("USA", "Alpha", "Special", 1)]
+        if veteran_row_first:
+            rows.reverse()
+        wb = Workbook()
+        for row in [("Nation", "Name", "Set", "Quantity"), *rows]:
+            wb.active.append(row)
+        xlsx = str(tmp_path / "cards.xlsx")
+        wb.save(xlsx)
+
+        update_collection(xlsx, db_path=db_path)
+
+        assert self._quantities(db_path) == {"alpha": 3, "alpha_vet": 0}
+
+
 class TestSyncCollection:
     @staticmethod
     def _list_diff_files(directory: Path) -> list[Path]:
