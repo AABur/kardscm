@@ -18,6 +18,7 @@ from kardscm.web.constants import (
     COMBAT_KEYWORDS,
     FACTIONS,
     OTHER_ABILITIES,
+    SET_FILTERS,
     SETS,
     TYPES,
 )
@@ -87,3 +88,39 @@ class TestContentCoverage:
             for name in ABILITY_LEVELS.get(key, (key,))
         ]
         assert sorted(shown) == sorted(KNOWN_ABILITIES)
+
+
+def test_filter_order_follows_the_site():
+    assert SET_FILTERS == [
+        "Base",
+        "CallToArms",
+        "OceaniaStorm",
+        "Homefront",
+        "NavalWarfare",
+        "BloodAndIron",
+        "CovertOps",
+        "WinterWar",
+        "BrothersInArms",
+        "TheatersOfWar",
+        "WorldAtWar",
+        "Legions",
+        "Breakthrough",
+        "Allegiance",
+    ]
+    # The admin form keeps all sets.
+    assert SETS == [*SET_FILTERS, "Special", "OnlySpawnable"]
+    assert TYPES == [
+        "infantry",
+        "artillery",
+        "tank",
+        "bomber",
+        "fighter",
+        "order",
+        "countermeasure",
+    ]
+
+
+def test_russian_names_match_the_site():
+    rarities, sets = LANGUAGE_RU.rarity_names, LANGUAGE_RU.set_names
+    assert (rarities["Limited"], rarities["Special"]) == ("Ограниченная", "Особая")
+    assert (sets["Homefront"], sets["WorldAtWar"]) == ("Тыловой фронт", "Мир в войне")

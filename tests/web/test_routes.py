@@ -192,6 +192,15 @@ class TestIndex:
         checked = re.findall(r'name="(\w*abilities)" value="(\w+)"\s+checked', form)
         assert checked == [("abilities", "heavyArmor"), ("extra_abilities", "t34")]
 
+    def test_index_offers_costs_and_sets_like_the_site(self, client: TestClient) -> None:
+        r = client.get("/", params={"kredits": "7"})
+        costs = re.findall(r'name="kredits" value="(\d+)"\s*(checked)?>\s*(\S+)\s*</label>', r.text)
+        assert [value for value, _, _ in costs] == [str(n) for n in range(8)]
+        assert costs[-1] == ("7", "checked", "7+")
+        assert 'name="sets" value="Base"' in r.text
+        assert 'name="sets" value="OnlySpawnable"' not in r.text
+        assert 'name="sets" value="Special"' not in r.text
+
     def test_index_counter_visible(self, client: TestClient) -> None:
         r = client.get("/")
         # 3 visible (reserved excluded) of 4 total

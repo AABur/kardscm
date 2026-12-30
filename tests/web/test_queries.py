@@ -61,6 +61,20 @@ def _make_card(
     )
 
 
+def _insert_cards(conn: sqlite3.Connection, rows: list[tuple]) -> None:
+    placeholders = ", ".join("?" for _ in rows[0])
+    conn.executemany(
+        f"""
+        INSERT INTO cards (
+            cardId, importId, imageUrl, thumbUrl, faction, type, rarity, "set",
+            title, text, kredits, attack, defense, {", ".join(_ABILITY_COLS)},
+            operationCost, reserved, image, can_create, exile, quantity
+        ) VALUES ({placeholders})
+        """,
+        rows,
+    )
+
+
 @pytest.fixture
 def conn() -> sqlite3.Connection:
     conn = get_connection(":memory:")
@@ -162,21 +176,7 @@ def conn() -> sqlite3.Connection:
             exile="Soviet",
         ),
     ]
-    ability_cols = ", ".join(_ABILITY_COLS)
-    ability_placeholders = ", ".join("?" for _ in KNOWN_ABILITIES)
-    conn.executemany(
-        f"""
-        INSERT INTO cards (
-            cardId, importId, imageUrl, thumbUrl,
-            faction, type, rarity, "set",
-            title, text, kredits, attack, defense,
-            {ability_cols},
-            operationCost, reserved,
-            image, can_create, exile, quantity
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {ability_placeholders}, ?, ?, ?, ?, ?, ?)
-        """,
-        rows,
-    )
+    _insert_cards(conn, rows)
     conn.commit()
     yield conn
     conn.close()
@@ -372,6 +372,24 @@ class TestAbilityFilter:
         assert _ids(result) == ["sov_inf_1"]
 
 
+class TestKreditsOpenEnd:
+    @pytest.mark.parametrize(
+        ("selected", "expected"),
+        [
+            pytest.param([7], {7, 8, 12}, id="seven-means-seven-and-more"),
+            pytest.param([6], {6}, id="six-is-exact"),
+            pytest.param([2, 7], {2, 7, 8, 12}, id="or-with-other-costs"),
+        ],
+    )
+    def test_kredits_open_end(self, selected, expected):
+        conn = get_connection(":memory:")
+        initialize_schema(conn)
+        _insert_cards(conn, [_make_card(card_id=str(k), kredits=k) for k in (2, 6, 7, 8, 12)])
+        result = query_cards(conn, CardFilters(kredits=selected))
+        conn.close()
+        assert {row["kredits"] for row in result} == expected
+
+
 class TestAbilityGroups:
     @pytest.fixture
     def group_conn(self) -> sqlite3.Connection:
@@ -391,17 +409,7 @@ class TestAbilityGroups:
             _make_card(card_id=card_id, abilities=frozenset(abilities))
             for card_id, abilities in api_abilities.items()
         ]
-        placeholders = ", ".join("?" for _ in rows[0])
-        conn.executemany(
-            f"""
-            INSERT INTO cards (
-                cardId, importId, imageUrl, thumbUrl, faction, type, rarity, "set",
-                title, text, kredits, attack, defense, {", ".join(_ABILITY_COLS)},
-                operationCost, reserved, image, can_create, exile, quantity
-            ) VALUES ({placeholders})
-            """,
-            rows,
-        )
+        _insert_cards(conn, rows)
         for key, card_ids in {
             "t34": ("e", "f"),
             "sissi": ("a",),
