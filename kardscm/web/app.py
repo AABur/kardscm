@@ -104,7 +104,7 @@ def run(
         raise SystemExit(f"Database not found at {actual_db}. Run `kardscm sync` first.")
 
     with closing(get_connection(actual_db)) as conn:
-        initialize_schema(conn)
+        initialize_schema(conn, actual_db)
         if _total_card_count(conn) == 0:
             raise SystemExit("Card database is empty. Run `kardscm sync` first to populate it.")
 

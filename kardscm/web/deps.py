@@ -73,7 +73,7 @@ def _total_card_count(conn: sqlite3.Connection) -> int:
 
 def _open_conn(db_path: str | Path) -> sqlite3.Connection:
     conn = get_connection(db_path)
-    initialize_schema(conn)
+    initialize_schema(conn, db_path)
     return conn
 
 
