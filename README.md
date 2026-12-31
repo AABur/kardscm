@@ -64,21 +64,28 @@ To install the `kardscm` command directly from GitHub:
 uv tool install git+https://github.com/AABur/kardscm.git
 ```
 
+If uv warns that its tool directory is not on your `PATH`, run
+`uv tool update-shell` and open a new terminal.
+
 To work from a clone:
 
 ```bash
 git clone https://github.com/AABur/kardscm.git
 cd kardscm
 make sync
+source .venv/bin/activate
 ```
 
-After `uv tool install`, run `kardscm` directly. In a clone, prefix each command
-with `uv run` (or activate `.venv` first) so the console script is found. The
-examples below omit the prefix.
+`make sync` installs the `kardscm` command only into the clone's `.venv`, so
+activate it in every new terminal. Without activation the shell answers
+`command not found: kardscm`; you can put `uv run` in front of the command
+instead, for example `uv run kardscm web`.
 
 Check the installed version with `kardscm --version` (short: `-v`).
 
 ## Quick Start
+
+After `uv tool install`, or in a clone with `.venv` active:
 
 ```bash
 # 1. Sync the card set into collection.db.
@@ -96,6 +103,15 @@ kardscm deck add my-deck.txt
 # 5. Export a saved deck.
 kardscm deck export -f xlsx -o deck.xlsx
 ```
+
+In a clone without activation, the same commands need the `uv run` prefix:
+
+```bash
+uv run kardscm sync
+uv run kardscm web
+```
+
+This applies to every `kardscm` example below.
 
 ## Language
 
