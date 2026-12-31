@@ -9,7 +9,7 @@
 >
   <td class="art not-phone">{% if card.thumbUrl %}<img src="https://www.kards.com{{ card.thumbUrl }}" width="46" height="46" loading="lazy" alt="">{% endif %}</td>
   <td class="num kredits">{{ card.kredits }}</td>
-  <td>{% if card.reserved %}<span class="reserved-mark">{{ named_icon("reserved", ui.badge_reserved) }}</span>{% endif %}<button type="button" class="row-name">{{ card.title }}</button><div class="row-text">{{ card.text }}</div></td>
+  <td><button type="button" class="row-name">{% if card.reserved %}<span class="reserved-mark">{{ named_icon("reserved", ui.badge_reserved) }}</span>{% endif %}{{ card.title }}</button><div class="row-text">{{ card.text }}</div></td>
   <td>{{ named_icon("type-" ~ card.type_raw, card.type) }}</td>
   <td class="num">{{ card.attack if card.attack is not none else '' }}</td>
   <td class="num">{{ card.defense if card.defense is not none else '' }}</td>
