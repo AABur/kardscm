@@ -80,6 +80,7 @@ def to_view(card: dict, lang_config: LanguageConfig) -> dict:
     base["faction_raw"] = card.get("faction", "")
     base["type_raw"] = card.get("type", "")
     base["rarity_raw"] = card.get("rarity", "")
+    base["reserved"] = bool(card.get("reserved"))
     base["ability_list"] = ", ".join(
         names for names in (base["abilities"], base["extra_abilities"]) if names
     )

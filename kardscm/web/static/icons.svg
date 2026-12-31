@@ -32,5 +32,6 @@
   <symbol id="rarity-Limited" viewBox="0 0 42 20"><rect x="0" y="1" width="12" height="18" rx="1.5" fill="currentColor"/><rect x="15" y="1" width="12" height="18" rx="1.5" fill="currentColor"/><rect x="30" y="1" width="12" height="18" rx="1.5" fill="currentColor"/></symbol>
   <symbol id="rarity-Special" viewBox="0 0 27 20"><rect x="0" y="1" width="12" height="18" rx="1.5" fill="currentColor"/><rect x="15" y="1" width="12" height="18" rx="1.5" fill="currentColor"/></symbol>
   <symbol id="rarity-Elite" viewBox="0 0 12 20"><rect x="0" y="1" width="12" height="18" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="reserved" viewBox="0 0 40 40"><path d="M20 4.5 33 9v10.5C33 27.5 27.5 33 20 36 12.5 33 7 27.5 7 19.5V9z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/><path d="M12 11.5 28 28.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></symbol>
   <symbol id="close" viewBox="0 0 40 40"><path d="M4 4l32 32M36 4L4 36" fill="none" stroke="currentColor" stroke-width="6"/></symbol>
 </svg>
