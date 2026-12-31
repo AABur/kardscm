@@ -154,7 +154,7 @@ class TestHealth:
 
 class TestIndex:
     def test_index_renders_table(self, client: TestClient) -> None:
-        r = client.get("/")
+        r = client.get("/", params={"view": "table"})
         assert r.status_code == 200
         assert "<table" in r.text
         assert "Soviet Rifles" in r.text
@@ -205,8 +205,8 @@ class TestIndex:
 
     def test_index_counter_visible(self, client: TestClient) -> None:
         r = client.get("/")
-        # 3 visible (reserved excluded) of 4 total
-        assert "3 / 4" in r.text
+        # the reserved card is not counted
+        assert "Found: 3" in r.text
 
 
 class TestFilterPanel:
@@ -292,7 +292,7 @@ class TestFilterPanel:
 
 class TestCardsPartial:
     def test_cards_partial_returns_table_only(self, client: TestClient) -> None:
-        r = client.get("/cards")
+        r = client.get("/cards", params={"view": "table"})
         assert r.status_code == 200
         # No <html> wrapper — partial response
         assert "<!doctype html>" not in r.text.lower()
@@ -533,12 +533,12 @@ class TestEditToggle:
         assert r.status_code == 200
         assert "kardscm_edit=1" in r.headers.get("set-cookie", "")
 
-    def test_start_edit_hx_redirects_to_current_url(self, client: TestClient) -> None:
+    def test_start_edit_hx_redirects_to_table_at_current_url(self, client: TestClient) -> None:
         r = client.post(
             "/start-edit",
             headers={"HX-Current-URL": "/?factions=Soviet"},
         )
-        assert r.headers.get("HX-Redirect") == "/?factions=Soviet"
+        assert r.headers.get("HX-Redirect") == "/?factions=Soviet&view=table"
 
     def test_request_save_redirects_when_no_changes(self, client: TestClient) -> None:
         # Enter edit mode (takes snapshot), then immediately request save → no diff.
