@@ -13,7 +13,10 @@ What to add:
 - store `permanent_pool` from the card JSON (410 active cards; the API baseline already accepts the key, but
   the value is dropped on sync);
 - a filter for permanent-pool cards;
-- "never rotates" or "rotates with X in Y" in the card details.
+- "never rotates" or "rotates with X in Y" in the card details;
+- a badge on cards that are in reserve (requested by the maintainer on 2026-12-31). The game client and the
+  official site mark cards outside the active pool with a badge. Here, once **Reserved cards** is checked, they
+  look the same as active cards, in the card grid and in the table.
 
 What is known about the dates: a set leaves two years after its release year, and a mini-set leaves with the
 expansion before it. `NavalWarfare` and `Homefront` leave at the end of 2027, `OceaniaStorm` and `CallToArms`
