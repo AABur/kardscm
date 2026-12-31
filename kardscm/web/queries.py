@@ -70,6 +70,7 @@ class CardFilters:
     text_query: str = ""
     include_spawnable: bool = False
     include_reserved: bool = False
+    permanent_only: bool = False
     include_exiles: bool = True
     owned_only: bool = False
 
@@ -129,6 +130,8 @@ def _build_where(
 
     if not filters.include_reserved:
         where.append("reserved = 0")
+    if filters.permanent_only:
+        where.append("permanent_pool = 1")
     if not filters.include_spawnable:
         placeholders = ",".join("?" for _ in SPAWNABLE_SETS)
         where.append(f'"set" NOT IN ({placeholders})')

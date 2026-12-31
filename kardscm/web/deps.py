@@ -42,6 +42,7 @@ def card_filters_dep(
     q: str = Query(default=""),
     spawnable: bool = Query(default=False),
     reserved: bool = Query(default=False),
+    permanent: bool = Query(default=False),
     exiles: list[str] = Query(default=[]),
     owned: bool = Query(default=False),
 ) -> CardFilters:
@@ -63,6 +64,7 @@ def card_filters_dep(
         text_query=q.strip(),
         include_spawnable=spawnable,
         include_reserved=reserved,
+        permanent_only=permanent,
         include_exiles=("true" in exiles) if exiles else True,
         owned_only=owned,
     )
