@@ -210,7 +210,7 @@ class TestResultBar:
         bar = client.get("/", params=params).text.split('id="result-bar"')[1]
         pills = re.findall(r'<a class="pill" href="([^"]*)"[^>]*>\s*([^<]*?)\s*<', bar)
         assert pills == [
-            ("/?factions=USA&amp;sets=Nope", "Soviet"),
+            ("/?factions=USA&amp;sets=Nope", "Soviet Union"),
             ("/?factions=Soviet&amp;sets=Nope", "USA"),
             ("/?factions=Soviet&amp;factions=USA", "Nope"),
         ]

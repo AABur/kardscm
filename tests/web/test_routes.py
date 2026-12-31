@@ -209,6 +209,14 @@ class TestIndex:
         assert "Found: 3" in r.text
 
 
+def test_htmx_parses_a_table_row_next_to_other_parts(client: TestClient) -> None:
+    # An admin save answers with a <tr> and an out-of-band part. By default HTMX
+    # wraps such an answer in a table, which loses the row.
+    assert """<meta name="htmx-config" content='{"useTemplateFragments": true}'>""" in (
+        client.get("/").text
+    )
+
+
 class TestFilterPanel:
     @staticmethod
     def _form(client: TestClient, **params: object) -> str:
@@ -637,7 +645,7 @@ class TestCardModal:
 
 class TestI18n:
     def test_index_uses_en_strings_with_en_config(self, client: TestClient) -> None:
-        r = client.get("/")
+        r = client.get("/", params={"view": "table"})
         # English UI strings appear when LANGUAGE_EN is active
         assert LANGUAGE_EN.ui_strings["page_title"] in r.text
         assert LANGUAGE_EN.ui_strings["search_placeholder"] in r.text
@@ -649,7 +657,7 @@ class TestI18n:
     def test_index_uses_ru_strings_with_ru_config(self, db_path: Path) -> None:
         ru_app = create_app(db_path, lang_config=LANGUAGE_RU)
         ru_client = TestClient(ru_app)
-        r = ru_client.get("/")
+        r = ru_client.get("/", params={"view": "table"})
         assert LANGUAGE_RU.ui_strings["page_title"] in r.text
         assert LANGUAGE_RU.ui_strings["search_placeholder"] in r.text
         assert LANGUAGE_RU.ui_strings["toggle_owned"] in r.text

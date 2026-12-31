@@ -6,6 +6,7 @@ from kardscm.constants import SPAWNABLE_SETS
 from kardscm.storage.database import ADMIN_DB_COLUMNS
 
 EDIT_MODE_COOKIE = "kardscm_edit"
+DEFAULT_SORT = "kredits"
 
 EXPORT_MIME_TYPES: dict[str, str] = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

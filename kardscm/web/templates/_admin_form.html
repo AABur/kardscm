@@ -1,5 +1,5 @@
 {# Admin edit form. Renders inside #modal; submits to POST /admin/cards/{id} and
-   replaces the corresponding table row via #card-row-<id>. #}
+   replaces the card in the grid or in the table via #card-row-<id>. #}
 <div class="modal-backdrop" hx-on:click="document.getElementById('modal').replaceChildren()">
   <div class="modal-content admin-form-wrap" hx-on:click="event.stopPropagation()">
     <button
@@ -15,6 +15,7 @@
       hx-post="/admin/cards/{{ card.cardId }}"
       hx-target="#card-row-{{ card.cardId }}"
       hx-swap="outerHTML"
+      hx-include="#filters [name='view']"
     >
       <fieldset>
         <legend>{{ ui.admin_section_text or "Localized text" }} ({{ locale_key }})</legend>

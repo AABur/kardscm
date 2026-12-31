@@ -3,7 +3,7 @@
   id="filters"
   class="filters"
   hx-get="/cards"
-  hx-target="#table-wrap"
+  hx-target="#results"
   hx-swap="innerHTML"
   hx-trigger="submit, change, input changed delay:250ms from:#search-input"
 >
@@ -105,4 +105,5 @@
 
   <input type="hidden" name="sort" value="{{ sort }}">
   <input type="hidden" name="direction" value="{{ direction }}">
+  <input type="hidden" name="view" value="{{ view }}">
 </form>

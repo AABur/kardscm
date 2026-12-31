@@ -1,25 +1,22 @@
-{# One <tr> for the cards table. Used inside _table.html and as the response of admin saves. #}
-{% set modal_url = '/admin/cards/' ~ card.cardId ~ '/edit' if admin else '/cards/' ~ card.cardId %}
+{# One card of the table. #}
+{% from "_macros.html" import card_url, named_icon %}
 <tr
   id="card-row-{{ card.cardId }}"
   class="card-row"
-  hx-get="{{ modal_url }}"
+  hx-get="{{ card_url(card) }}"
   hx-target="#modal"
   hx-swap="innerHTML"
 >
-  <td>{{ card.faction }}</td>
-  <td class="title-cell">{{ card.title }}</td>
-  <td>{{ card.type }}</td>
-  <td>{{ card.rarity }}</td>
-  <td class="abilities">{{ card.abilities }}</td>
-  <td class="abilities">{{ card.extra_abilities }}</td>
-  <td>{{ card.set }}</td>
-  {% include "_qty_cell.html" %}
-  <td class="num">{{ card.kredits }}</td>
-  <td class="num">{{ card.operationCost if card.operationCost is not none else '' }}</td>
+  <td class="art wide-only">{% if card.thumbUrl %}<img src="https://www.kards.com{{ card.thumbUrl }}" width="46" height="46" loading="lazy" alt="">{% endif %}</td>
+  <td class="num kredits">{{ card.kredits }}</td>
+  <td><button type="button" class="row-name">{{ card.title }}</button><div class="row-text">{{ card.text }}</div></td>
+  <td>{{ named_icon("type-" ~ card.type_raw, card.type) }}</td>
   <td class="num">{{ card.attack if card.attack is not none else '' }}</td>
   <td class="num">{{ card.defense if card.defense is not none else '' }}</td>
+  <td class="num wide-only">{{ card.operationCost if card.operationCost is not none else '' }}</td>
+  <td class="wide-only">{{ card.ability_list }}</td>
+  <td class="wide-only">{{ named_icon("faction-" ~ card.faction_raw ~ "-on", card.faction) }}</td>
+  <td class="wide-only">{{ named_icon("rarity-" ~ card.rarity_raw, card.rarity, "rarity rarity-" ~ card.rarity_raw) }}</td>
+  <td class="wide-only">{{ card.set }}</td>
+  {% include "_qty_cell.html" %}
 </tr>
-{% if include_oob_modal_clear %}
-<div id="modal" hx-swap-oob="innerHTML"></div>
-{% endif %}

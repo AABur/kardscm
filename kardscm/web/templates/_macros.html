@@ -19,3 +19,20 @@
 {% macro check(name, value, label, checked) -%}
 <label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}>{{ label }}</label>
 {%- endmacro %}
+
+{# An icon that stands for a word on its own. #}
+{% macro named_icon(id, label, cls="") -%}
+<span class="named-icon" role="img" aria-label="{{ label }}" title="{{ label }}">{{ icon(id, cls) }}</span>
+{%- endmacro %}
+
+{# Card images come from kards.com. ui.js puts the stored one in place of a
+   missing translation and removes an image that does not load at all. #}
+{% macro card_image(card) -%}
+{% if card.imageUrl -%}
+<img src="https://www.kards.com{{ card.imageUrl }}" data-stored="https://www.kards.com{{ card.imageStored }}" width="500" height="702" loading="lazy" alt="">
+{%- endif %}
+{%- endmacro %}
+
+{% macro card_url(card) -%}
+{{ "/admin/cards/" ~ card.cardId ~ "/edit" if admin else "/cards/" ~ card.cardId }}
+{%- endmacro %}

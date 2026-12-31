@@ -1,34 +1,25 @@
-{% macro sort_header(col, label) -%}
-  {%- set is_active = sort == col -%}
-  {%- set next_dir = 'desc' if (is_active and direction == 'asc') else 'asc' -%}
-  <th
-    class="sortable{% if is_active %} sort-{{ direction }}{% endif %}"
-    hx-get="/cards"
-    hx-include="#filters"
-    hx-target="#table-wrap"
-    hx-swap="innerHTML"
-    hx-vals='{"sort":"{{ col }}","direction":"{{ next_dir }}"}'
-    hx-on:click="document.getElementById('filters').elements['sort'].value='{{ col }}';document.getElementById('filters').elements['direction'].value='{{ next_dir }}'"
-  >
-    {{ label }}{% if is_active %}<span class="sort-arrow">{{ '↑' if direction == 'asc' else '↓' }}</span>{% endif %}
+{% macro sort_header(col, label, cls="", title="") -%}
+  {%- set active = sort == col -%}
+  <th{% if cls %} class="{{ cls }}"{% endif %}{% if title %} title="{{ title }}"{% endif %}{% if active %} aria-sort="{{ 'ascending' if direction == 'asc' else 'descending' }}"{% endif %}>
+    <button type="button" id="sort-{{ col }}" data-sort="{{ col }}" data-direction="{{ 'desc' if active and direction == 'asc' else 'asc' }}">{{ label }}</button>
   </th>
 {%- endmacro %}
 
 <table class="cards-table">
   <thead>
     <tr>
-      {{ sort_header('faction',       headers[0]) }}
-      {{ sort_header('title',         headers[1]) }}
-      {{ sort_header('type',          headers[2]) }}
-      {{ sort_header('rarity',        headers[3]) }}
-      <th>{{ headers[4] }}</th>
-      <th>{{ ui.filter_extra_abilities }}</th>
-      {{ sort_header('set',           headers[5]) }}
-      {{ sort_header('quantity',      headers[6]) }}
-      {{ sort_header('kredits',       headers[7]) }}
-      {{ sort_header('operationCost', ui.col_cost) }}
-      {{ sort_header('attack',        headers[8]) }}
-      {{ sort_header('defense',       headers[9]) }}
+      <th class="wide-only"></th>
+      {{ sort_header("kredits", headers[7], "num") }}
+      {{ sort_header("title", ui.col_card) }}
+      {{ sort_header("type", headers[2]) }}
+      {{ sort_header("attack", headers[8], "num") }}
+      {{ sort_header("defense", headers[9], "num") }}
+      {{ sort_header("operationCost", ui.col_cost, "num wide-only", ui.admin_field_cost) }}
+      <th class="wide-only">{{ headers[4] }}</th>
+      {{ sort_header("faction", headers[0], "wide-only") }}
+      {{ sort_header("rarity", headers[3], "wide-only") }}
+      {{ sort_header("set", headers[5], "wide-only") }}
+      {{ sort_header("quantity", ui.col_owned, "num") }}
     </tr>
   </thead>
   <tbody id="card-tbody">

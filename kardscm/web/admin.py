@@ -26,6 +26,7 @@ from kardscm.web.deps import (
     _decoded_locale_value,
     _fetch_card,
     _open_conn,
+    resolve_view,
 )
 from kardscm.web.translate import to_view
 
@@ -98,12 +99,12 @@ def create_admin_router(
         card = to_view(row, cfg)
         return templates.TemplateResponse(
             request,
-            "_table_row.html",
+            "_saved_card.html",
             {
                 "card": card,
+                "ui": cfg.ui_strings,
+                "view": resolve_view(str(form.get("view", "")), edit_mode=True, admin=True),
                 "edit_mode": True,
-                "admin": True,
-                "include_oob_modal_clear": True,
             },
         )
 

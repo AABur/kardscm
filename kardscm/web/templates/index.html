@@ -3,7 +3,6 @@
 {% block content %}
 <header class="page-header">
   <h1>{{ ui.page_title }}</h1>
-  {% include "_counter.html" %}
   {% if not admin %}
     {% if not edit_mode %}
       <button class="btn edit-toggle"
@@ -38,7 +37,9 @@
 
 {% include "_filters.html" %}
 
-<section id="table-wrap">
-  {% include "_table.html" %}
+{% include "_result_bar.html" %}
+
+<section id="results">
+  {% include "_results.html" %}
 </section>
 {% endblock %}

@@ -1,0 +1,35 @@
+{% from "_macros.html" import icon %}
+{% set sort_labels = {
+  "kredits": ui.sort_kredits,
+  "faction": ui.sort_faction,
+  "title": ui.sort_title,
+  "attack": ui.sort_attack,
+  "defense": ui.sort_defense,
+} %}
+{% set column_labels = {
+  "type": headers[2],
+  "rarity": headers[3],
+  "set": headers[5],
+  "quantity": ui.col_owned,
+  "operationCost": ui.col_cost,
+} %}
+<div id="result-bar" class="result-bar"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <span id="counter" class="counter" aria-live="polite">{{ ui.found }}: {{ cards | length }}</span>
+  {% for filter in active_filters %}
+    <a class="pill" href="{{ filter.url }}" data-remove-name="{{ filter.name }}" data-remove-value="{{ filter.value }}" title="{{ ui.remove_filter }}">{{ filter.label }}{{ icon("close") }}</a>
+  {% endfor %}
+  {% if reset_url %}<a class="link" href="{{ reset_url }}" data-reset>{{ ui.reset_all }}</a>{% endif %}
+  <div class="result-tools">
+    <button type="button" id="to-filters" class="link">{{ ui.to_filters }}</button>
+    <select id="sort-select" aria-label="{{ ui.sort_by }}">
+      {% for value, label in sort_labels.items() %}
+        <option value="{{ value }}" data-direction="{{ 'desc' if value in ('attack', 'defense') else 'asc' }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      {% if sort in column_labels %}<option value="{{ sort }}" data-direction="{{ direction }}" selected>{{ column_labels[sort] }}</option>{% endif %}
+    </select>
+    <div class="view-switch">
+      <button type="button" id="view-cards" data-view="cards" aria-pressed="{{ 'true' if view == 'cards' else 'false' }}">{{ ui.view_cards }}</button>
+      <button type="button" id="view-table" data-view="table" aria-pressed="{{ 'true' if view == 'table' else 'false' }}">{{ ui.view_table }}</button>
+    </div>
+  </div>
+</div>
