@@ -1,0 +1,7 @@
+{% set chosen = facets.sets | selectattr(0, "in", filters.sets) | map(attribute=1) | list -%}
+<summary id="set-summary"{% if chosen %} class="has"{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if not chosen %}{{ ui.sets_all }}
+  {%- elif chosen | length == 1 %}{{ chosen[0] }}
+  {%- else %}{{ ui.sets_count }}: {{ chosen | length }}
+  {%- endif -%}
+</summary>

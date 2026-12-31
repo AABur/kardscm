@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from contextlib import closing
+from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from kardscm.web.app import STATIC_DIR
+from kardscm.storage.database import get_connection, initialize_schema
+from kardscm.web.app import STATIC_DIR, create_app, static_version
 from kardscm.web.constants import FACTIONS, RARITIES, TYPES
 
 _SVG = "{http://www.w3.org/2000/svg}"
@@ -65,3 +69,29 @@ def test_fonts_are_shipped_with_their_license() -> None:
 def test_static_files_are_not_nested() -> None:
     # pyproject.toml packages web/static/* only, without subdirectories.
     assert [p.name for p in STATIC_DIR.iterdir() if p.is_dir()] == []
+
+
+def test_page_asks_for_the_current_static_files(tmp_path: Path) -> None:
+    # A browser keeps the old styles for days unless their address changes.
+    db_path = tmp_path / "test.db"
+    with closing(get_connection(db_path)) as conn:
+        initialize_schema(conn, db_path)
+    page = TestClient(create_app(db_path)).get("/").text
+    addresses = re.findall(r'(?:href|src)="(/static/[^"#]+)', page)
+    assert {a.split("?")[0].removeprefix("/static/") for a in addresses} == {
+        "fonts.css",
+        "htmx.min.js",
+        "icons.svg",
+        "main.css",
+        "ui.js",
+    }
+    version = static_version(STATIC_DIR)
+    assert all(a.endswith(f"?v={version}") for a in addresses)
+
+
+def test_static_version_follows_the_content(tmp_path: Path) -> None:
+    (tmp_path / "main.css").write_text("old")
+    before = static_version(tmp_path)
+    assert static_version(tmp_path) == before
+    (tmp_path / "main.css").write_text("new")
+    assert static_version(tmp_path) != before

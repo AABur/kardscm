@@ -122,7 +122,7 @@ def create_collection_router(
         sort: str = Query(default="faction"),
         direction: str = Query(default="asc"),
     ) -> HTMLResponse:
-        response = render_table(request, filters, sort, direction, "_table.html")
+        response = render_table(request, filters, sort, direction, "_results.html")
         # Replace and not push: typing in the search box must not fill the
         # browser history.
         response.headers["HX-Replace-Url"] = page_url(request.query_params.multi_items())

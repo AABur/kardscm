@@ -1,6 +1,3 @@
-{# Out-of-band counter swap so the header counter updates on filter change #}
-<span id="counter" class="counter" hx-swap-oob="true">{{ shown }} / {{ total }}</span>
-
 {% macro sort_header(col, label) -%}
   {%- set is_active = sort == col -%}
   {%- set next_dir = 'desc' if (is_active and direction == 'asc') else 'asc' -%}

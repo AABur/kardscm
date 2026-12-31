@@ -4,8 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>kardscm</title>
-    <link rel="stylesheet" href="/static/main.css">
-    <script src="/static/htmx.min.js" defer></script>
+    <link rel="stylesheet" href="/static/fonts.css?v={{ static_version }}">
+    <link rel="stylesheet" href="/static/main.css?v={{ static_version }}">
+    <script src="/static/ui.js?v={{ static_version }}"></script>
+    <script src="/static/htmx.min.js?v={{ static_version }}" defer></script>
   </head>
   <body{% if admin %} class="admin-mode"{% endif %}>
     {% if admin %}

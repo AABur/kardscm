@@ -1,112 +1,106 @@
+{% from "_macros.html" import check, icon, icon_box, rarity_icon %}
 <form
   id="filters"
   class="filters"
   hx-get="/cards"
   hx-target="#table-wrap"
   hx-swap="innerHTML"
-  hx-trigger="change, keyup changed delay:250ms from:#search-input"
-  hx-include="#filters"
-  hx-push-url="false"
+  hx-trigger="submit, change, input changed delay:250ms from:#search-input"
 >
-  <fieldset class="filter-group">
-    <legend>{{ headers[0] if headers else 'Nation' }}</legend>
-    {% for value, label in facets.factions %}
-      <label class="chip">
-        <input type="checkbox" name="factions" value="{{ value }}"
-          {% if value in filters.factions %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
+  <div class="filter-row">
+    <fieldset class="filter-group">
+      <legend>{{ ui.filter_nations }}</legend>
+      <div class="boxes">
+        {% for value, label in facets.factions %}
+          {% call icon_box("factions", value, label, filters.factions, "nation") %}
+            {{ icon("faction-" ~ value, "off") }}{{ icon("faction-" ~ value ~ "-on", "on") }}
+          {% endcall %}
+        {% endfor %}
+      </div>
+    </fieldset>
 
-  <fieldset class="filter-group">
-    <legend>{{ headers[2] if headers else 'Type' }}</legend>
-    {% for value, label in facets.types %}
-      <label class="chip">
-        <input type="checkbox" name="types" value="{{ value }}"
-          {% if value in filters.types %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
+    <fieldset class="filter-group">
+      <legend>{{ ui.filter_kredits }}</legend>
+      <div class="boxes">
+        {% for value, label in facets.kredits %}
+          <label class="tile cost"><input type="checkbox" name="kredits" value="{{ value }}"{% if value in filters.kredits %} checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
 
-  <fieldset class="filter-group">
-    <legend>{{ headers[3] if headers else 'Rarity' }}</legend>
-    {% for value, label in facets.rarities %}
-      <label class="chip">
-        <input type="checkbox" name="rarities" value="{{ value }}"
-          {% if value in filters.rarities %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
-
-  <fieldset class="filter-group">
-    <legend>{{ headers[5] if headers else 'Set' }}</legend>
-    {% for value, label in facets.sets %}
-      <label class="chip">
-        <input type="checkbox" name="sets" value="{{ value }}"
-          {% if value in filters.sets %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
-
-  <fieldset class="filter-group filter-group-narrow">
-    <legend>{{ headers[7] if headers else 'Kredits' }}</legend>
-    {% for value, label in facets.kredits %}
-      <label class="chip chip-num">
-        <input type="checkbox" name="kredits" value="{{ value }}"
-          {% if value in filters.kredits %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
-
-  {% for legend, param, options in facets.ability_groups %}
-  <fieldset class="filter-group">
-    <legend>{{ legend }}</legend>
-    {% for value, label in options %}
-      <label class="chip">
-        <input type="checkbox" name="{{ param }}" value="{{ value }}"
-          {% if value in filters[param] %}checked{% endif %}>
-        {{ label }}
-      </label>
-    {% endfor %}
-  </fieldset>
-  {% endfor %}
+    <fieldset class="filter-group">
+      <legend>{{ ui.filter_other }}</legend>
+      <div class="checks">
+        {{ check("spawnable", "true", ui.toggle_spawnable, filters.include_spawnable) }}
+        {{ check("reserved", "true", ui.toggle_reserved, filters.include_reserved) }}
+      </div>
+    </fieldset>
+  </div>
 
   <div class="filter-row">
-    <input
-      id="search-input"
-      type="search"
-      name="q"
-      value="{{ filters.text_query }}"
-      placeholder="{{ ui.search_placeholder }}"
-      autocomplete="off">
+    <fieldset class="filter-group">
+      <legend>{{ ui.filter_types }}</legend>
+      <div class="boxes">
+        {% for value, label in facets.types %}
+          {% call icon_box("types", value, label, filters.types, "type") %}{{ icon("type-" ~ value) }}{% endcall %}
+        {% endfor %}
+      </div>
+    </fieldset>
 
-    <label class="toggle">
-      <input type="checkbox" name="spawnable" value="true"
-        {% if filters.include_spawnable %}checked{% endif %}>
-      {{ ui.toggle_spawnable }}
+    <fieldset class="filter-group">
+      <legend>{{ ui.filter_rarity }}</legend>
+      <div class="boxes">
+        {% for value, label in facets.rarities %}
+          {% call icon_box("rarities", value, label, filters.rarities, "copies") %}{{ rarity_icon(value) }}{% endcall %}
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="filter-group">
+      <legend>{{ ui.filter_set }}</legend>
+      <details id="set-box" class="set-box">
+        {% include "_set_summary.html" %}
+        <div class="set-menu">
+          {% for value, label in facets.sets %}
+            {{ check("sets", value, label, value in filters.sets) }}
+          {% endfor %}
+        </div>
+      </details>
+    </fieldset>
+
+    <label class="search">
+      <span class="search-label">{{ ui.filter_search }}</span>
+      <input
+        id="search-input"
+        type="search"
+        name="q"
+        value="{{ filters.text_query }}"
+        placeholder="{{ ui.search_placeholder }}"
+        autocomplete="off">
     </label>
-    <label class="toggle">
-      <input type="checkbox" name="reserved" value="true"
-        {% if filters.include_reserved %}checked{% endif %}>
-      {{ ui.toggle_reserved }}
-    </label>
-    <label class="toggle">
-      {# Defaults to ON, so a hidden field submits "false" when unchecked. #}
+  </div>
+
+  {# The filters that only kardscm has. Folded behind the button on a narrow screen. #}
+  <button type="button" id="more-filters" class="btn" aria-expanded="false" aria-controls="own-filters">{{ ui.filter_more }}</button>
+  <div id="own-filters" class="own-filters">
+    <div class="filter-row">
+      {% for legend, param, options in facets.ability_groups %}
+        <fieldset class="filter-group">
+          <legend>{{ legend }}</legend>
+          <div class="boxes">
+            {% for value, label in options %}
+              <label class="tile word"><input type="checkbox" name="{{ param }}" value="{{ value }}"{% if value in filters[param] %} checked{% endif %}>{{ label }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+    </div>
+    <div class="checks">
+      {# On by default, so a hidden field submits "false" when it is switched off. #}
       <input type="hidden" name="exiles" value="false">
-      <input type="checkbox" name="exiles" value="true"
-        {% if filters.include_exiles %}checked{% endif %}>
-      {{ ui.toggle_exiles }}
-    </label>
-    <label class="toggle">
-      <input type="checkbox" name="owned" value="true"
-        {% if filters.owned_only %}checked{% endif %}>
-      {{ ui.toggle_owned }}
-    </label>
+      {{ check("exiles", "true", ui.toggle_exiles, filters.include_exiles) }}
+      {{ check("owned", "true", ui.toggle_owned, filters.owned_only) }}
+    </div>
   </div>
 
   <input type="hidden" name="sort" value="{{ sort }}">

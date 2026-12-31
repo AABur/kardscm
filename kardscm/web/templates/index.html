@@ -3,17 +3,17 @@
 {% block content %}
 <header class="page-header">
   <h1>{{ ui.page_title }}</h1>
-  <span id="counter" class="counter">{{ shown }} / {{ total }}</span>
+  {% include "_counter.html" %}
   {% if not admin %}
     {% if not edit_mode %}
-      <button class="edit-toggle"
+      <button class="btn edit-toggle"
               hx-post="/start-edit"
               hx-target="#modal"
               hx-swap="none">
         {{ ui.edit_toggle_label }}: {{ ui.edit_toggle_state_off }}
       </button>
     {% else %}
-      <button class="edit-toggle on"
+      <button class="btn edit-toggle on"
               hx-post="/request-save"
               hx-target="#modal"
               hx-swap="innerHTML">
@@ -21,19 +21,19 @@
       </button>
     {% endif %}
   {% endif %}
-  <button class="action-btn"
+  <button class="btn"
           hx-get="/sync/modal"
           hx-target="#modal"
           hx-swap="innerHTML">
     {{ ui.nav_sync }}
   </button>
-  <button class="action-btn"
+  <button class="btn"
           hx-get="/export/modal"
           hx-target="#modal"
           hx-swap="innerHTML">
     {{ ui.nav_export }}
   </button>
-  <small class="qty-hint">{{ ui.saved_hint }}</small>
+  {% if edit_mode %}<small class="saved-hint">{{ ui.saved_hint }}</small>{% endif %}
 </header>
 
 {% include "_filters.html" %}
