@@ -280,6 +280,17 @@ class TestFilters:
         # quantities: sov_inf_1=2, sov_tank_1=0, ger_inf_1=3, usa_order=1
         assert set(_ids(result)) == {"sov_inf_1", "ger_inf_1", "usa_order"}
 
+    def test_permanent_only(self, conn):
+        # An unknown flag, as before the first sync, does not count.
+        conn.execute("UPDATE cards SET permanent_pool = 0 WHERE cardId = 'sov_inf_1'")
+        conn.execute(
+            "UPDATE cards SET permanent_pool = 1 WHERE cardId IN ('sov_tank_1', 'usa_order')"
+        )
+        result = query_cards(conn, CardFilters(permanent_only=True))
+        assert set(_ids(result)) == {"sov_tank_1", "usa_order"}
+        both = query_cards(conn, CardFilters(permanent_only=True, factions=["USA"]))
+        assert _ids(both) == ["usa_order"]
+
     def test_include_reserved_adds_reserved(self, conn):
         result = query_cards(conn, CardFilters(include_reserved=True))
         assert "reserved_card" in _ids(result)

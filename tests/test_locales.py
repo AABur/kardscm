@@ -132,6 +132,7 @@ _PAGE_KEYS_NAMED_EVERYWHERE = {
         "search_placeholder",
         "toggle_spawnable",
         "toggle_reserved",
+        "toggle_permanent",
         "toggle_exiles",
         "toggle_owned",
         "filter_nations",

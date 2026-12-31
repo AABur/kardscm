@@ -258,6 +258,7 @@ class TestFilterPanel:
         standard, own = form.split('id="own-filters"')
         assert 'name="q"' in standard
         assert 'name="spawnable"' in standard and 'name="reserved"' in standard
+        assert 'name="permanent"' in standard
         assert 'name="exiles"' in own and 'name="owned"' in own
 
     def test_nations_keep_the_order_of_the_site(self, client: TestClient) -> None:
@@ -343,6 +344,14 @@ class TestCardsPartial:
         r = client.get("/cards", params={"owned": "true"})
         assert "Soviet Rifles" in r.text  # qty=2
         assert "Panzer" not in r.text  # qty=0
+
+    def test_permanent_pool_only(self, client: TestClient, db_path: Path) -> None:
+        with get_connection(db_path) as conn:
+            conn.execute("UPDATE cards SET permanent_pool = 1 WHERE cardId = 'ger_tank'")
+        r = client.get("/cards", params={"permanent": "true"})
+        assert re.findall(r'id="card-row-(\w+)"', r.text) == ["ger_tank"]
+        page = client.get("/", params={"permanent": "true"}).text
+        assert re.search(r'name="permanent" value="true" checked', page)
 
     def test_include_reserved(self, client: TestClient) -> None:
         r = client.get("/cards", params={"reserved": "true"})

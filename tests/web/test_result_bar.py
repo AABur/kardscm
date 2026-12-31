@@ -108,7 +108,7 @@ class TestActiveFilters:
         assert [(f.value, f.url) for f in active_filters(params, _FACETS)] == [("Legions", "/")]
 
     def test_toggles_and_search_are_not_listed(self) -> None:
-        params = [("q", "x"), ("owned", "true"), ("exiles", "false"), ("view", "table")]
+        params = [("q", "x"), ("owned", "true"), ("permanent", "true"), ("exiles", "false")]
         assert active_filters(params, _FACETS) == []
 
 
