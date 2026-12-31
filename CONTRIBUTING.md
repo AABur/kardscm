@@ -405,7 +405,8 @@ statement false, update or remove that statement in the same PR.
 
 Avoid standalone docs unless the project grows past what README and
 CONTRIBUTING can reasonably hold. Historical implementation plans should not be
-kept as active project documentation.
+kept as active project documentation. Deferred work lives in `docs/backlog/`, one
+file per item; an item and its plan are deleted when the work is done.
 
 ## Git Hygiene
 
