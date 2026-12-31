@@ -47,7 +47,7 @@ Special = "Speciale"
 Elite = "Elite"
 
 [sets]
-Base = ""
+Base = "Base"
 Allegiance = "Fedeltà"
 TheatersOfWar = "Teatri di Guerra"
 Breakthrough = "Breccia"
