@@ -691,6 +691,7 @@ class TestCardModal:
             "Type": "Infantry",
             "Rarity": "Standard",
             "Set": "Base",
+            "Rotation": "Date unknown",
             "Abilities": "Blitz",
             "Owned": "2",
             "cardId": "<code>sov_inf</code>",

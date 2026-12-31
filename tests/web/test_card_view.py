@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import pytest
 
-from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
+from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU, LANGUAGES, LanguageConfig
+from kardscm.rotation import parse_schedule
+from kardscm.web import translate
 from kardscm.web.translate import localized_image_path, to_view
+
+_NEXT_YEAR = date.today().year + 1
 
 _CARD = {
     "cardId": "monty",
@@ -57,3 +62,40 @@ def test_view_joins_both_kinds_of_abilities() -> None:
     assert to_view(both, LANGUAGE_EN)["ability_list"] == "Blitz, T-34"
     extra_only = _CARD | {"extra_ability_t34": 1}
     assert to_view(extra_only, LANGUAGE_EN)["ability_list"] == "T-34"
+
+
+@pytest.fixture
+def homefront_schedule(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = f"[Homefront]\nyear = {_NEXT_YEAR}\nreturned = ['monty']"
+    monkeypatch.setattr(translate, "SCHEDULE", parse_schedule(raw.encode()))
+
+
+@pytest.mark.usefixtures("homefront_schedule")
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"permanent_pool": 0}, f"Rotates with Homefront in {_NEXT_YEAR}"),
+        ({"permanent_pool": 0, "cardId": "x", "set": "Homefront"}, f"in {_NEXT_YEAR}"),
+        ({"permanent_pool": 0, "cardId": "x"}, "Date unknown"),
+        ({"permanent_pool": 1}, "Never rotates"),
+        ({"permanent_pool": 0, "reserved": 1}, "Reserved"),
+        # Databases synced by an older version: the card may be permanent.
+        ({"permanent_pool": None}, "Date unknown"),
+        ({"permanent_pool": None, "reserved": 1}, "Reserved"),
+    ],
+)
+def test_view_tells_when_the_card_rotates(fields: dict, expected: str) -> None:
+    assert to_view(_CARD | fields, LANGUAGE_EN)["rotation"].endswith(expected)
+
+
+@pytest.mark.parametrize("card_set", ["Special", "OnlySpawnable"])
+def test_cards_that_cannot_be_owned_have_no_rotation(card_set: str) -> None:
+    assert to_view(_CARD | {"set": card_set, "permanent_pool": 0}, LANGUAGE_EN)["rotation"] == ""
+
+
+@pytest.mark.usefixtures("homefront_schedule")
+@pytest.mark.parametrize("lang", LANGUAGES.values(), ids=LANGUAGES.keys())
+def test_every_language_names_the_set_and_the_year(lang: LanguageConfig) -> None:
+    text = to_view(_CARD | {"permanent_pool": 0}, lang)["rotation"]
+    assert lang.set_names["Homefront"] in text
+    assert str(_NEXT_YEAR) in text

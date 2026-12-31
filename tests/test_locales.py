@@ -163,6 +163,8 @@ _PAGE_KEYS_NAMED_EVERYWHERE = {
         "badge_reserved",
         "rotation_label",
         "rotation_never",
+        "rotation_leaves",
+        "rotation_unknown",
     )
 }
 
