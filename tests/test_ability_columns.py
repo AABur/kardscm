@@ -9,7 +9,7 @@ import pytest
 
 from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN
-from kardscm.storage import get_connection, initialize_schema
+from kardscm.storage import fetch_cards, get_connection, initialize_schema
 
 # ---------------------------------------------------------------------------
 # Schema
@@ -40,6 +40,23 @@ def test_ability_columns_default_to_zero(db_connection):
     ).fetchone()
     assert row[0] == 0
     assert row[1] == 0
+
+
+def test_new_ability_columns_are_added_to_existing_db(db_connection):
+    # A database made before the API marked these two abilities.
+    db_connection.execute(
+        """
+        INSERT INTO cards (cardId, faction, type, rarity, "set", title, quantity)
+        VALUES ('x', 'Soviet', 'infantry', 'Standard', 'Base', '{}', 3)
+        """
+    )
+    db_connection.execute("ALTER TABLE cards DROP COLUMN ability_pincer")
+    db_connection.execute("ALTER TABLE cards DROP COLUMN ability_veteran")
+
+    initialize_schema(db_connection)
+
+    card = fetch_cards(db_connection)[0]
+    assert (card["quantity"], card["ability_pincer"], card["ability_veteran"]) == (3, 0, 0)
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +198,7 @@ def test_normalizer_sets_ability_flags():
 def test_normalizer_unknown_ability_is_silently_ignored():
     from kardscm.scraping.normalizer import normalize_card
 
-    result = normalize_card(_make_api_node(["BecomesVeteran", "unknownAbility"], card_id="n2"))
+    result = normalize_card(_make_api_node(["VeteranOf:n1", "unknownAbility"], card_id="n2"))
     for ability in KNOWN_ABILITIES:
         assert result[f"ability_{ability}"] == 0
 

@@ -54,7 +54,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ANZAC** as a nation: web filter, deck import, and names in all 12 locales.
 - **Oceania Storm** and **Call to Arms** card sets in the web filter, with
   official names in all 12 locales.
-- Extra-ability tags for new cards: 3 Sissi and 9 Destruction.
+- **Ability filters grouped like in the game (web UI)**: Combat Keywords, Other
+  abilities, Mechanics, and Synergies. Boxes in one group are combined with OR,
+  different groups with AND.
+- **New filters**: Veteran, Convert, Develop, and Forecast, and the synergies
+  BLAST / PLAN / PRODUCTION, Spitfire, Light Infantry, Routed Troops, and T-34.
+- **Search by ability name (web UI).** The search box also finds cards by the
+  start of an ability, mechanic, or synergy name in the active language.
 - **Exile-aware nation filter (web UI).** Filtering the collection by nation now
   includes that nation's exile cards by default — cards of another nation that
   can be played in its decks (for example the Polish *T-34 76 PL* under Soviet),
@@ -80,6 +86,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Extra abilities follow rules instead of card lists.** The rules match the
+  English card title and text, so cards of a new expansion are tagged on sync.
+  Navy now finds the named ships; previously, it found nothing. Destruction
+  leaves out cards that only mention it, and Legions leaves out *5th LEGIONS
+  REGIMENT*, which only has the word in its title.
+- **Pincer and Veteran come from the API.** Run `kardscm sync` once after
+  updating: both filters are empty until then. Existing databases are kept, and
+  the sync reports these cards as changed once. All Pincer cards are in reserve
+  now, so they need the **reserved** toggle.
+- **Filters follow the official site (web UI).** Credits end with **7+**, which
+  finds every card that costs 7 or more. Sets and types have the order of the
+  site, and Heavy Armor and Intel have one box for all levels.
+- Russian names match the site: «Ограниченная», «Особая», «Тыловой фронт», and
+  «Мир в войне».
 - API baseline refreshed: new `permanent_pool` and `real_name` card fields and
   the `Anzac` faction.
 - **Collection export redesigned.** The JSON export is now a raw API-shape dump
@@ -89,9 +109,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unaffected by `--lang`; the metadata wrapper now carries only `total_cards`.
   The XLSX export is now an exact replica of the 12-column web collection table:
   it adds **Extra abilities** and **Cost** columns and drops the **Description**
-  column. Known limitation: API attributes this tool does not recognize (for
-  example `BecomesVeteran`) are dropped at normalization and never appear in the
-  JSON.
+  column. `pincer` moved from `extra_abilities` to `attributes` in the JSON, and
+  `veteran` is new there. Known limitation: API attributes this tool does not
+  recognize (for example `VeteranOf`) are dropped at normalization and never
+  appear in the JSON.
 - **API contract drift now halts the sync.** A real response-shape change (a
   field added or removed, a field becoming sparse, a new
   faction/type/rarity/ability value, or a sharp drop in card count) stops the
@@ -115,6 +136,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The `Special` and `OnlySpawnable` boxes in the set filter (web UI). The
+  **spawnable** toggle shows these cards.
 - **CSV collection export.** The `kardscm export -f csv` format is gone. Use XLSX
   or JSON instead.
 - **`kardscm deck import`.** Use `kardscm deck add` instead: it also finds exile

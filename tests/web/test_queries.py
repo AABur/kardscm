@@ -8,8 +8,14 @@ import sqlite3
 import pytest
 
 from kardscm.constants import KNOWN_ABILITIES
+from kardscm.locales import LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
-from kardscm.web.queries import ALLOWED_SORT_COLUMNS, CardFilters, query_cards
+from kardscm.web.queries import (
+    ALLOWED_SORT_COLUMNS,
+    CardFilters,
+    ability_columns_for_query,
+    query_cards,
+)
 
 _ABILITY_COLS = [f"ability_{a}" for a in KNOWN_ABILITIES]
 
@@ -58,6 +64,20 @@ def _make_card(
         can_create,
         exile,
         quantity,
+    )
+
+
+def _insert_cards(conn: sqlite3.Connection, rows: list[tuple]) -> None:
+    placeholders = ", ".join("?" for _ in rows[0])
+    conn.executemany(
+        f"""
+        INSERT INTO cards (
+            cardId, importId, imageUrl, thumbUrl, faction, type, rarity, "set",
+            title, text, kredits, attack, defense, {", ".join(_ABILITY_COLS)},
+            operationCost, reserved, image, can_create, exile, quantity
+        ) VALUES ({placeholders})
+        """,
+        rows,
     )
 
 
@@ -162,21 +182,7 @@ def conn() -> sqlite3.Connection:
             exile="Soviet",
         ),
     ]
-    ability_cols = ", ".join(_ABILITY_COLS)
-    ability_placeholders = ", ".join("?" for _ in KNOWN_ABILITIES)
-    conn.executemany(
-        f"""
-        INSERT INTO cards (
-            cardId, importId, imageUrl, thumbUrl,
-            faction, type, rarity, "set",
-            title, text, kredits, attack, defense,
-            {ability_cols},
-            operationCost, reserved,
-            image, can_create, exile, quantity
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {ability_placeholders}, ?, ?, ?, ?, ?, ?)
-        """,
-        rows,
-    )
+    _insert_cards(conn, rows)
     conn.commit()
     yield conn
     conn.close()
@@ -372,15 +378,115 @@ class TestAbilityFilter:
         assert _ids(result) == ["sov_inf_1"]
 
 
+class TestSearchByAbilityName:
+    @pytest.mark.parametrize(
+        ("query", "expected"),
+        [
+            pytest.param("Охрана", ["ability_guard"], id="full-name"),
+            pytest.param("охр", ["ability_guard"], id="start-of-name"),
+            pytest.param("ох", [], id="too-short"),
+            pytest.param("рана", [], id="not-the-start"),
+            pytest.param(
+                "тяжелая броня",
+                ["ability_heavyArmor1", "ability_heavyArmor2", "ability_heavyArmor3"],
+                id="e-instead-of-yo",
+            ),
+            pytest.param("Конверт", ["extra_ability_convert"], id="mechanic"),
+            pytest.param("", [], id="empty"),
+        ],
+    )
+    def test_ability_columns_for_query(self, query, expected):
+        assert ability_columns_for_query(query, LANGUAGE_RU) == expected
+
+    def test_named_ability_widens_the_text_search(self, conn):
+        filters = CardFilters(text_query="wehrmacht")
+        assert _ids(query_cards(conn, filters)) == ["ger_inf_1"]
+        found = query_cards(conn, filters, ability_columns=["ability_guard"])
+        assert set(_ids(found)) == {"ger_inf_1", "sov_tank_1"}
+
+    def test_other_filters_still_narrow_the_result(self, conn):
+        filters = CardFilters(text_query="wehrmacht", factions=["Germany"])
+        found = query_cards(conn, filters, ability_columns=["ability_guard"])
+        assert _ids(found) == ["ger_inf_1"]
+
+
+class TestKreditsOpenEnd:
+    @pytest.mark.parametrize(
+        ("selected", "expected"),
+        [
+            pytest.param([7], {7, 8, 12}, id="seven-means-seven-and-more"),
+            pytest.param([6], {6}, id="six-is-exact"),
+            pytest.param([2, 7], {2, 7, 8, 12}, id="or-with-other-costs"),
+        ],
+    )
+    def test_kredits_open_end(self, selected, expected):
+        conn = get_connection(":memory:")
+        initialize_schema(conn)
+        _insert_cards(conn, [_make_card(card_id=str(k), kredits=k) for k in (2, 6, 7, 8, 12)])
+        result = query_cards(conn, CardFilters(kredits=selected))
+        conn.close()
+        assert {row["kredits"] for row in result} == expected
+
+
+class TestAbilityGroups:
+    @pytest.fixture
+    def group_conn(self) -> sqlite3.Connection:
+        conn = get_connection(":memory:")
+        initialize_schema(conn)
+        api_abilities = {
+            "a": {"blitz"},
+            "b": {"guard"},
+            "c": {"blitz", "bond"},
+            "d": {"heavyArmor2"},
+            "e": {"blitz"},
+            "f": set(),
+            "g": {"intel1"},
+            "h": {"intel3"},
+        }
+        rows = [
+            _make_card(card_id=card_id, abilities=frozenset(abilities))
+            for card_id, abilities in api_abilities.items()
+        ]
+        _insert_cards(conn, rows)
+        for key, card_ids in {
+            "t34": ("e", "f"),
+            "sissi": ("a",),
+            "destruction": ("a", "f"),
+        }.items():
+            conn.executemany(
+                f"UPDATE cards SET extra_ability_{key} = 1 WHERE cardId = ?",
+                [(card_id,) for card_id in card_ids],
+            )
+        yield conn
+        conn.close()
+
+    @pytest.mark.parametrize(
+        ("abilities", "extras", "expected"),
+        [
+            pytest.param(["blitz", "guard"], [], "abce", id="or-inside-combat-keywords"),
+            pytest.param(["bond", "intel"], [], "cgh", id="or-inside-other-abilities"),
+            pytest.param(["blitz", "bond"], [], "c", id="and-between-ability-groups"),
+            pytest.param(["blitz"], ["t34"], "e", id="and-with-synergies"),
+            pytest.param([], ["t34", "sissi"], "aef", id="or-inside-synergies"),
+            pytest.param([], ["destruction", "sissi"], "a", id="and-mechanics-with-synergies"),
+            pytest.param(["heavyArmor"], [], "d", id="one-checkbox-for-all-armor-levels"),
+            pytest.param(["bogus"], ["bogus"], "abcdefgh", id="unknown-keys-are-ignored"),
+        ],
+    )
+    def test_ability_groups(self, group_conn, abilities, extras, expected):
+        result = query_cards(group_conn, CardFilters(abilities=abilities, extra_abilities=extras))
+        assert set(_ids(result)) == set(expected)
+
+
 class TestExtraAbilityFilter:
     @pytest.fixture
     def conn_with_extras(self, conn):
-        # Mark sov_inf_1 with pincer; sov_tank_1 with resistance; usa_order with pincer
-        conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("sov_inf_1",))
+        # Mark sov_inf_1 with legions; sov_tank_1 with resistance; usa_order with legions
+        conn.execute("UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("sov_inf_1",))
         conn.execute(
             "UPDATE cards SET extra_ability_resistance = 1 WHERE cardId = ?", ("sov_tank_1",)
         )
-        conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("usa_order",))
+        conn.execute("UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("usa_order",))
         conn.commit()
         return conn
 
@@ -394,9 +500,9 @@ class TestExtraAbilityFilter:
 
     def test_filter_by_multiple_extra_abilities_uses_or(self, conn_with_extras):
         result = query_cards(
-            conn_with_extras, CardFilters(extra_abilities=["pincer", "resistance"])
+            conn_with_extras, CardFilters(extra_abilities=["legions", "resistance"])
         )
-        # pincer: sov_inf_1, usa_order; resistance: sov_tank_1
+        # legions: sov_inf_1, usa_order; resistance: sov_tank_1
         assert set(_ids(result)) == {"sov_inf_1", "sov_tank_1", "usa_order"}
 
     def test_filter_unknown_extra_ability_silently_ignored(self, conn_with_extras):
@@ -404,10 +510,10 @@ class TestExtraAbilityFilter:
         assert len(result) == 5
 
     def test_extra_ability_combines_with_faction_via_and(self, conn_with_extras):
-        # Soviet ∩ pincer → only sov_inf_1 (usa_order has pincer but not Soviet)
+        # Soviet ∩ legions → only sov_inf_1 (usa_order has legions but not Soviet)
         result = query_cards(
             conn_with_extras,
-            CardFilters(factions=["Soviet"], extra_abilities=["pincer"]),
+            CardFilters(factions=["Soviet"], extra_abilities=["legions"]),
         )
         assert _ids(result) == ["sov_inf_1"]
 

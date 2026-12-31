@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from kardscm.storage import (
-    apply_extra_abilities_seed,
+    apply_extra_ability_rules,
     delete_all_decks,
     delete_cards,
     fetch_all_decks,
@@ -486,9 +486,9 @@ def test_delete_cards_removes_them_from_decks(db_connection, make_card, storage_
         lambda conn, card, **kw: upsert_cards(conn, [card], **kw),
         lambda conn, card, **kw: delete_cards(conn, ["seeded"], **kw),
         lambda conn, card, **kw: set_metadata(conn, "key", "value", **kw),
-        lambda conn, card, **kw: apply_extra_abilities_seed(conn, **kw),
+        lambda conn, card, **kw: apply_extra_ability_rules(conn, **kw),
     ],
-    ids=["upsert_cards", "delete_cards", "set_metadata", "apply_extra_abilities_seed"],
+    ids=["upsert_cards", "delete_cards", "set_metadata", "apply_extra_ability_rules"],
 )
 def test_write_helpers_commit_unless_told_not_to(db_connection, make_card, write) -> None:
     upsert_cards(db_connection, [make_card(cardId="seeded")])

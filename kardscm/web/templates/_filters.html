@@ -54,36 +54,27 @@
 
   <fieldset class="filter-group filter-group-narrow">
     <legend>{{ headers[7] if headers else 'Kredits' }}</legend>
-    {% for value in facets.kredits %}
+    {% for value, label in facets.kredits %}
       <label class="chip chip-num">
         <input type="checkbox" name="kredits" value="{{ value }}"
           {% if value in filters.kredits %}checked{% endif %}>
-        {{ value }}
-      </label>
-    {% endfor %}
-  </fieldset>
-
-  <fieldset class="filter-group">
-    <legend>{{ ui.filter_abilities }}</legend>
-    {% for value, label in facets.abilities %}
-      <label class="chip">
-        <input type="checkbox" name="abilities" value="{{ value }}"
-          {% if value in filters.abilities %}checked{% endif %}>
         {{ label }}
       </label>
     {% endfor %}
   </fieldset>
 
+  {% for legend, param, options in facets.ability_groups %}
   <fieldset class="filter-group">
-    <legend>{{ ui.filter_extra_abilities }}</legend>
-    {% for value, label in facets.extra_abilities %}
+    <legend>{{ legend }}</legend>
+    {% for value, label in options %}
       <label class="chip">
-        <input type="checkbox" name="extra_abilities" value="{{ value }}"
-          {% if value in filters.extra_abilities %}checked{% endif %}>
+        <input type="checkbox" name="{{ param }}" value="{{ value }}"
+          {% if value in filters[param] %}checked{% endif %}>
         {{ label }}
       </label>
     {% endfor %}
   </fieldset>
+  {% endfor %}
 
   <div class="filter-row">
     <input

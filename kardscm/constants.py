@@ -121,24 +121,16 @@ KNOWN_ABILITIES: tuple[str, ...] = (
     "intel2",
     "intel3",
     "mobilize",
+    "pincer",
     "salvage",
     "shock",
     "smokescreen",
+    "veteran",
 )
 
-# === Extra abilities ===
-# Manually-curated tags. Most of them are missing from the GraphQL API; `pincer`
-# is there now, but its tags still come from the seed file. Membership of
-# cards-per-ability is stored in kardscm/data/extra_abilities.toml and applied
-# to extra_ability_<key> columns during `kardscm sync`.
-KNOWN_EXTRA_ABILITIES: tuple[str, ...] = (
-    "pincer",
-    "resistance",
-    "legions",
-    "sissi",
-    "destruction",
-    "naval",
-)
+# API attributes whose name differs from the ability key. These attributes also
+# carry a card ID after a colon, for example "BecomesVeteran:102_grenadier_vet".
+ATTRIBUTE_TO_ABILITY: dict[str, str] = {"BecomesVeteran": "veteran"}
 
 # === Database ===
 DEFAULT_DB_PATH = "collection.db"

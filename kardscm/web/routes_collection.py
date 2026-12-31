@@ -10,10 +10,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from kardscm.config import LanguageConfig
-from kardscm.constants import (
-    KNOWN_ABILITIES,
-    KNOWN_EXTRA_ABILITIES,
-)
 from kardscm.helpers import extract_locale
 from kardscm.storage.database import (
     get_card_quantity_by_id,
@@ -22,9 +18,9 @@ from kardscm.storage.database import (
 from kardscm.web.constants import (
     EDIT_MODE_COOKIE,
     FACTIONS,
-    KREDITS_RANGE,
+    KREDITS_OPTIONS,
     RARITIES,
-    SETS,
+    SET_FILTERS,
     TYPES,
 )
 from kardscm.web.deps import (
@@ -34,8 +30,13 @@ from kardscm.web.deps import (
     _total_card_count,
     card_filters_dep,
 )
-from kardscm.web.queries import ALLOWED_SORT_COLUMNS, CardFilters, query_cards
-from kardscm.web.translate import to_view
+from kardscm.web.queries import (
+    ALLOWED_SORT_COLUMNS,
+    CardFilters,
+    ability_columns_for_query,
+    query_cards,
+)
+from kardscm.web.translate import ability_filter_groups, to_view
 
 
 def create_collection_router(
@@ -69,7 +70,14 @@ def create_collection_router(
     ) -> HTMLResponse:
         edit_mode = _is_edit_mode(request, admin=admin)
         with closing(_open_conn(db_path_resolved)) as conn:
-            rows = query_cards(conn, filters, sort, direction, cfg.locale_key)
+            rows = query_cards(
+                conn,
+                filters,
+                sort,
+                direction,
+                cfg.locale_key,
+                ability_columns_for_query(filters.text_query, cfg),
+            )
             total = _total_card_count(conn)
         cards = [to_view(row, cfg) for row in rows]
         return templates.TemplateResponse(
@@ -86,12 +94,9 @@ def create_collection_router(
                     "factions": [(f, cfg.faction_names.get(f, f)) for f in FACTIONS],
                     "types": [(t, cfg.type_names.get(t, t)) for t in TYPES],
                     "rarities": [(r, cfg.rarity_names.get(r, r)) for r in RARITIES],
-                    "sets": [(s, cfg.set_names.get(s, s)) for s in SETS],
-                    "kredits": KREDITS_RANGE,
-                    "abilities": [(a, cfg.ability_names.get(a, a)) for a in KNOWN_ABILITIES],
-                    "extra_abilities": [
-                        (a, cfg.extra_ability_names.get(a, a)) for a in KNOWN_EXTRA_ABILITIES
-                    ],
+                    "sets": [(s, cfg.set_names.get(s, s)) for s in SET_FILTERS],
+                    "kredits": KREDITS_OPTIONS,
+                    "ability_groups": ability_filter_groups(cfg),
                 },
                 "headers": cfg.export_headers,
                 "ui": cfg.ui_strings,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -170,7 +171,7 @@ class TestIndex:
     def test_index_renders_extra_ability_chip_labels(self, client: TestClient) -> None:
         r = client.get("/")
         # English labels from LANGUAGE_EN.extra_ability_names
-        assert "Pincer" in r.text
+        assert "Spitfire" in r.text
         assert "Resistance" in r.text
 
     def test_index_renders_ability_chip_labels(self, client: TestClient) -> None:
@@ -178,6 +179,27 @@ class TestIndex:
         # English labels from LANGUAGE_EN.ability_names
         assert "Blitz" in r.text
         assert "Guard" in r.text
+
+    def test_index_shows_four_ability_groups(self, client: TestClient) -> None:
+        r = client.get("/", params={"abilities": "heavyArmor", "extra_abilities": "t34"})
+        form = r.text.split('id="filters"')[1].split("</form>")[0]
+        legends = re.findall(r"<legend>(.*?)</legend>", form)
+        assert legends[-4:] == ["Combat Keywords", "Other abilities", "Mechanics", "Synergies"]
+        labels = [label.strip() for label in re.findall(r"<input[^>]*>([^<]*)</label>", form)]
+        assert "Heavy Armor" in labels
+        assert "Intel" in labels
+        assert "Heavy Armor 1" not in labels
+        checked = re.findall(r'name="(\w*abilities)" value="(\w+)"\s+checked', form)
+        assert checked == [("abilities", "heavyArmor"), ("extra_abilities", "t34")]
+
+    def test_index_offers_costs_and_sets_like_the_site(self, client: TestClient) -> None:
+        r = client.get("/", params={"kredits": "7"})
+        costs = re.findall(r'name="kredits" value="(\d+)"\s*(checked)?>\s*(\S+)\s*</label>', r.text)
+        assert [value for value, _, _ in costs] == [str(n) for n in range(8)]
+        assert costs[-1] == ("7", "checked", "7+")
+        assert 'name="sets" value="Base"' in r.text
+        assert 'name="sets" value="OnlySpawnable"' not in r.text
+        assert 'name="sets" value="Special"' not in r.text
 
     def test_index_counter_visible(self, client: TestClient) -> None:
         r = client.get("/")
@@ -255,7 +277,7 @@ class TestCardsPartial:
         assert "Panzer" not in r.text
 
     def test_filter_by_multiple_abilities_or(self, client: TestClient) -> None:
-        r = client.get("/cards", params=[("abilities", "blitz"), ("abilities", "heavyArmor1")])
+        r = client.get("/cards", params=[("abilities", "blitz"), ("abilities", "heavyArmor")])
         assert "Soviet Rifles" in r.text
         assert "Panzer" in r.text
 
@@ -266,24 +288,37 @@ class TestCardsPartial:
         assert "Panzer" in r.text
 
     def test_filter_by_extra_ability(self, client: TestClient, db_path: Path) -> None:
-        # Mark sov_inf with pincer extra ability
+        # Mark sov_inf with legions extra ability
         with get_connection(db_path) as conn:
-            conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("sov_inf",))
+            conn.execute(
+                "UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("sov_inf",)
+            )
             conn.commit()
-        r = client.get("/cards", params={"extra_abilities": "pincer"})
+        r = client.get("/cards", params={"extra_abilities": "legions"})
         assert "Soviet Rifles" in r.text
         assert "Panzer" not in r.text
 
+    def test_search_finds_ability_names_and_titles(self, client: TestClient) -> None:
+        # sov_inf has Blitz as an attribute only, not in its title or text.
+        by_ability = client.get("/cards", params={"q": "Blitz"}).text
+        assert "Soviet Rifles" in by_ability
+        assert "Panzer" not in by_ability
+        by_title = client.get("/cards", params={"q": "rifles"}).text
+        assert "Soviet Rifles" in by_title
+        assert "Panzer" not in by_title
+
     def test_filter_by_multiple_extra_abilities_or(self, client: TestClient, db_path: Path) -> None:
         with get_connection(db_path) as conn:
-            conn.execute("UPDATE cards SET extra_ability_pincer = 1 WHERE cardId = ?", ("sov_inf",))
+            conn.execute(
+                "UPDATE cards SET extra_ability_legions = 1 WHERE cardId = ?", ("sov_inf",)
+            )
             conn.execute(
                 "UPDATE cards SET extra_ability_resistance = 1 WHERE cardId = ?", ("ger_tank",)
             )
             conn.commit()
         r = client.get(
             "/cards",
-            params=[("extra_abilities", "pincer"), ("extra_abilities", "resistance")],
+            params=[("extra_abilities", "legions"), ("extra_abilities", "resistance")],
         )
         assert "Soviet Rifles" in r.text
         assert "Panzer" in r.text

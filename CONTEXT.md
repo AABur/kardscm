@@ -88,8 +88,15 @@ generic field change.
 **Ability**:
 A named game mechanic a card has (guard, blitz, smokescreen, …). One concept
 regardless of source: regular abilities come from the card JSON in the
-GraphQL API; extra abilities are tags maintained by hand in the seed file,
-even if the API also returns the mechanic. The split may be revisited — the
-game recently introduced its own categorization — but for now source is the
-only distinction.
+GraphQL API; extra abilities are not marked there, so rules find them in the
+English card title and text. An extra ability is either a Mechanic or a
+Synergy.
 _Avoid_: Attribute
+
+**Mechanic**:
+An extra ability that describes what a card does or is: Destruction, Convert,
+Navy, Develop, Forecast.
+
+**Synergy**:
+An extra ability that links a card to a certain card or family of cards it works
+with, such as SISSI or T-34. The named cards themselves belong to it too.

@@ -39,7 +39,7 @@ def _raw_cards() -> list[dict]:
             "ability_guard": 1,
             "ability_blitz": 0,
             "extra_ability_naval": 1,
-            "extra_ability_pincer": 0,
+            "extra_ability_legions": 0,
             "operationCost": 3,
             "reserved": 0,
             "image": "a.png",
@@ -64,7 +64,7 @@ def _raw_cards() -> list[dict]:
             "ability_guard": 0,
             "ability_blitz": 1,
             "extra_ability_naval": 0,
-            "extra_ability_pincer": 0,
+            "extra_ability_legions": 0,
             "operationCost": None,
             "reserved": 0,
             "image": "b.png",
@@ -84,7 +84,7 @@ def _translated_cards() -> list[dict]:
             "type": "Infantry",
             "rarity": "Standard",
             "abilities": "Guard",
-            "extra_abilities": "Naval",
+            "extra_abilities": "Navy",
             "set": "Base",
             "quantity": 2,
             "kredits": 1,
@@ -180,7 +180,7 @@ class TestExportToXlsx:
         wb = load_workbook(str(out))
         ws = wb.active
         extra_col = headers.index("Extra abilities") + 1
-        assert ws.cell(row=2, column=extra_col).value == "Naval"
+        assert ws.cell(row=2, column=extra_col).value == "Navy"
 
     def test_cost_column_value(self, tmp_path):
         out = tmp_path / "cards.xlsx"

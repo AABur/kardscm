@@ -27,6 +27,7 @@ from kardscm.storage.decks import (  # noqa: F401
     insert_deck,
     insert_deck_cards,
 )
+from kardscm.storage.extra_ability_flags import apply_extra_ability_rules  # noqa: F401
 from kardscm.storage.metadata import (  # noqa: F401
     delete_metadata,
     get_metadata,
@@ -37,10 +38,4 @@ from kardscm.storage.schema import (  # noqa: F401
     _ensure_extra_ability_columns,
     get_connection,
     initialize_schema,
-)
-from kardscm.storage.seed_extra_abilities import (  # noqa: F401
-    _EXTRA_ABILITIES_TOML,
-    _bootstrap_extra_abilities_if_stale,
-    _load_extra_abilities_seed,
-    apply_extra_abilities_seed,
 )

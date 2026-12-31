@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from kardscm.constants import KNOWN_ABILITIES, KNOWN_EXTRA_ABILITIES
+from kardscm.constants import KNOWN_ABILITIES
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 
 ADMIN_EDITABLE_SCALARS: tuple[str, ...] = (
     "faction",

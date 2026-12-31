@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU, LANGUAGES, _build_registry
+from kardscm.locales import (
+    LANGUAGE_EN,
+    LANGUAGE_RU,
+    LANGUAGES,
+    LanguageConfig,
+    _build_registry,
+)
 
 # ---------------------------------------------------------------------------
 # Minimal but complete EN fixture for tmp_path tests.
@@ -93,6 +99,35 @@ def test_ru_loads_complete() -> None:
     assert cfg.nation_display_names["finland"] == "Финские"
     assert cfg.ability_names["mobilize"] == "Мобилизация"
     assert cfg.ability_names["salvage"] == "Утилизация"
+
+
+# Listed by hand: a synergy added later may be named only in en.toml and ru.toml.
+_FILTER_KEYS_NAMED_EVERYWHERE = {
+    "[extra_abilities]",
+    "extra_abilities.destruction",
+    "extra_abilities.convert",
+    "extra_abilities.naval",
+    "extra_abilities.develop",
+    "extra_abilities.forecast",
+    "extra_abilities.support_orders",
+    "extra_abilities.spitfire",
+    "extra_abilities.light_infantry",
+    "extra_abilities.sissi",
+    "extra_abilities.routed_troops",
+    "extra_abilities.resistance",
+    "extra_abilities.t34",
+    "extra_abilities.legions",
+    "abilities.veteran",
+    "ui_strings.filter_combat_keywords",
+    "ui_strings.filter_other_abilities",
+    "ui_strings.filter_mechanics",
+    "ui_strings.filter_synergies",
+}
+
+
+@pytest.mark.parametrize("lang", LANGUAGES.values(), ids=LANGUAGES.keys())
+def test_every_locale_names_the_shipped_filters(lang: LanguageConfig) -> None:
+    assert _FILTER_KEYS_NAMED_EVERYWHERE.isdisjoint(lang.fallback_warnings)
 
 
 # ---------------------------------------------------------------------------

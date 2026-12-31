@@ -6,7 +6,7 @@ import json
 import logging
 from typing import Any, cast
 
-from kardscm.constants import KNOWN_ABILITIES
+from kardscm.constants import ATTRIBUTE_TO_ABILITY, KNOWN_ABILITIES
 from kardscm.models import CardDict
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ def normalize_card(node: dict[str, Any]) -> CardDict | None:
     Extracts top-level fields and nested json fields.
     Serializes title, text, and can_create to JSON strings.
     Maps known ability strings to binary ability_* columns; unknown
-    attributes (e.g. BecomesVeteran) are silently ignored.
+    attributes (e.g. VeteranOf) are silently ignored.
 
     Args:
         node: Raw API card node.
@@ -54,7 +54,8 @@ def normalize_card(node: dict[str, Any]) -> CardDict | None:
     raw_attributes = json_data.get("attributes") or []
     ability_flags: dict[str, int] = {f"ability_{a}": 0 for a in KNOWN_ABILITIES}
     for attr in raw_attributes:
-        col = f"ability_{attr}"
+        name = str(attr).partition(":")[0]
+        col = f"ability_{ATTRIBUTE_TO_ABILITY.get(name, attr)}"
         if col in ability_flags:
             ability_flags[col] = 1
 

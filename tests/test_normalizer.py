@@ -109,3 +109,13 @@ def test_normalize_can_create():
 def test_normalize_no_json():
     node = {"cardId": "test-1"}
     assert normalize_card(node) is None
+
+
+def test_pincer_and_veteran_come_from_attributes():
+    card = normalize_card(_make_node(attributes=["pincer", "BecomesVeteran:102_grenadier_vet"]))
+    assert (card["ability_pincer"], card["ability_veteran"]) == (1, 1)
+
+
+def test_veteran_version_is_not_marked():
+    card = normalize_card(_make_node(attributes=["VeteranOf:102_grenadier"]))
+    assert card["ability_veteran"] == 0

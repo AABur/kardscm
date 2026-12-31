@@ -8,10 +8,10 @@ from collections.abc import Iterable
 
 from kardscm.constants import (
     KNOWN_ABILITIES,
-    KNOWN_EXTRA_ABILITIES,
     RARITY_MAX_QUANTITY,
     SPAWNABLE_SETS,
 )
+from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES
 from kardscm.models import CardDict
 
 logger = logging.getLogger(__name__)
