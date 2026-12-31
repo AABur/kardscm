@@ -243,7 +243,9 @@ def create_collection_router(
             raise HTTPException(status_code=404, detail="card not found")
         card = to_view(row, cfg)
         return templates.TemplateResponse(
-            request, "_modal.html", {"card": card, "ui": cfg.ui_strings}
+            request,
+            "_modal.html",
+            {"card": card, "headers": cfg.export_headers, "ui": cfg.ui_strings},
         )
 
     @router.get("/healthz")

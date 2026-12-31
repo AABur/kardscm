@@ -1,77 +1,59 @@
-<div class="modal-backdrop" hx-on:click="document.getElementById('modal').replaceChildren()">
-  <div class="modal-content sync-diff-content" hx-on:click="event.stopPropagation()">
-    <button
-      type="button"
-      class="modal-close"
-      aria-label="{{ ui.modal_close }}"
-      hx-on:click="document.getElementById('modal').replaceChildren()"
-    >×</button>
-    <h2>{{ ui.sync_diff_title }}</h2>
+{% extends "_window.html" %}
+{% block kind %}window-wide{% endblock %}
+{% block title %}{{ ui.sync_diff_title }}{% endblock %}
+{% block body %}
+{% set plain_sections = [
+  ('new', report['new']),
+  ('reserved_in', report['reserved_in']),
+  ('reserved_out', report['reserved_out']),
+  ('removed', report['removed']),
+] %}
+{% for key, items in plain_sections %}
+  {% if items %}
+    <section class="diff">
+      <h3>{{ diff_headers.get(key, key) }} ({{ items|length }})</h3>
+      <ul>
+        {% for card in items %}
+          <li>
+            <span class="diff-faction">{{ faction_names.get(card.faction, card.faction) }}</span>
+            {{ card.title | card_title }}
+            {% if card.decks %}
+              <ul class="diff-fields">
+                <li>{{ diff_headers.removed_from_decks }}: {{ card.decks | join(', ') }}</li>
+              </ul>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endfor %}
 
-    {% set plain_sections = [
-      ('new', report['new']),
-      ('reserved_in', report['reserved_in']),
-      ('reserved_out', report['reserved_out']),
-      ('removed', report['removed']),
-    ] %}
-    {% for key, items in plain_sections %}
-      {% if items %}
-        <section class="sync-diff-section">
-          <h3>{{ diff_headers.get(key, key) }} ({{ items|length }})</h3>
-          <ul>
-            {% for card in items %}
+{% if report['changed'] %}
+  <section class="diff">
+    <h3>{{ diff_headers.get('changed', 'changed') }} ({{ report['changed']|length }})</h3>
+    <ul>
+      {% for change in report['changed'] %}
+        <li>
+          <span class="diff-faction">{{ faction_names.get(change.card.faction, change.card.faction) }}</span>
+          {{ change.card.title | card_title }}
+          <ul class="diff-fields">
+            {% for fc in change.changes %}
               <li>
-                <span class="diff-faction">{{ faction_names.get(card.faction, card.faction) }}</span>
-                <span class="diff-title">{{ card.title | card_title }}</span>
-                {% if card.decks %}
-                  <ul class="diff-fields">
-                    <li>{{ diff_headers.removed_from_decks }}: {{ card.decks | join(', ') }}</li>
-                  </ul>
-                {% endif %}
+                {{ field_label(fc.field) }}:
+                <del>{{ format_value(fc.field, fc.old) }}</del>
+                →
+                <ins>{{ format_value(fc.field, fc.new) }}</ins>
               </li>
             {% endfor %}
           </ul>
-        </section>
-      {% endif %}
-    {% endfor %}
-
-    {% if report['changed'] %}
-      <section class="sync-diff-section">
-        <h3>{{ diff_headers.get('changed', 'changed') }} ({{ report['changed']|length }})</h3>
-        <ul>
-          {% for change in report['changed'] %}
-            <li>
-              <span class="diff-faction">{{ faction_names.get(change.card.faction, change.card.faction) }}</span>
-              <span class="diff-title">{{ change.card.title | card_title }}</span>
-              <ul class="diff-fields">
-                {% for fc in change.changes %}
-                  <li>
-                    <span class="diff-field-name">{{ field_label(fc.field) }}:</span>
-                    <code class="diff-old">{{ format_value(fc.field, fc.old) }}</code>
-                    →
-                    <code class="diff-new">{{ format_value(fc.field, fc.new) }}</code>
-                  </li>
-                {% endfor %}
-              </ul>
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
-
-    <div class="sync-modal-actions">
-      <button class="btn-sync-apply"
-              hx-post="/sync/apply/{{ sync_id }}"
-              hx-target="#modal"
-              hx-swap="innerHTML">
-        {{ ui.sync_apply }}
-      </button>
-      <button class="btn-sync-cancel"
-              hx-post="/sync/cancel/{{ sync_id }}"
-              hx-target="#modal"
-              hx-swap="innerHTML">
-        {{ ui.sync_cancel }}
-      </button>
-    </div>
-  </div>
-</div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}
+{% block actions %}
+<button type="button" class="btn btn-main" hx-post="/sync/apply/{{ sync_id }}" hx-target="#modal" hx-swap="innerHTML">{{ ui.sync_apply }}</button>
+<button type="button" class="btn" hx-post="/sync/cancel/{{ sync_id }}" hx-target="#modal" hx-swap="innerHTML">{{ ui.sync_cancel }}</button>
+{% endblock %}

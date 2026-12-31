@@ -38,12 +38,14 @@ document.addEventListener("click", (event) => {
 
   const target = event.target.closest("button, a");
   if (!target) return;
-  const { sort, direction, view, removeName, reset } = target.dataset;
+  const { sort, direction, view, removeName, reset, close } = target.dataset;
 
   if (target.id === "more-filters") {
     target.setAttribute("aria-expanded", String(target.getAttribute("aria-expanded") !== "true"));
   } else if (target.id === "to-filters") {
     scrollTo({ top: 0 });
+  } else if (close !== undefined) {
+    byId("window").close();
   } else if (sort) {
     applyFields({ sort, direction });
   } else if (view) {
@@ -70,6 +72,31 @@ document.addEventListener("keydown", (event) => {
     setBox.open = false;
     byId("set-summary").focus();
   }
+});
+
+/* Windows. HTMX puts their content into #modal: the dialog around it opens when
+   there is some and closes when it is gone. */
+
+document.addEventListener("DOMContentLoaded", () => {
+  const dialog = byId("window");
+  const content = byId("modal");
+
+  new MutationObserver(() => {
+    const filled = content.childElementCount > 0;
+    if (filled && !dialog.open) dialog.showModal();
+    if (!filled && dialog.open) dialog.close();
+  }).observe(content, { childList: true });
+
+  dialog.addEventListener("close", () => content.replaceChildren());
+
+  // Close on a click outside, but not when a text selection only ends there.
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = event.target === dialog;
+  });
+  dialog.addEventListener("click", (event) => {
+    if (pressedOutside && event.target === dialog) dialog.close();
+  });
 });
 
 /* The result bar stays on screen; the table head sticks right below it. */

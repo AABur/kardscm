@@ -20,6 +20,7 @@ from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
 from kardscm.web.app import create_app
+from tests.web.windows import assert_window
 
 _ZERO_ABILITIES = tuple(0 for _ in KNOWN_ABILITIES)
 _ABILITY_COLS = ", ".join(f"ability_{a}" for a in KNOWN_ABILITIES)
@@ -152,6 +153,9 @@ class TestAdminEditForm:
         r = _admin_client(db_path, lang_config=LANGUAGE_RU).get("/admin/cards/sov_inf/edit")
         assert r.status_code == 200
         assert "Советские стрелки" in r.text
+
+    def test_form_is_a_window(self, db_path: Path) -> None:
+        assert_window(_admin_client(db_path).get("/admin/cards/sov_inf/edit").text)
 
     def test_form_lists_all_factions(self, db_path: Path) -> None:
         r = _admin_client(db_path).get("/admin/cards/sov_inf/edit")

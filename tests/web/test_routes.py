@@ -16,8 +16,9 @@ from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
 from kardscm.web import translate
-from kardscm.web.app import _resolve_lang, create_app, run
+from kardscm.web.app import TEMPLATES_DIR, _resolve_lang, create_app, run
 from kardscm.web.deps import _open_conn
+from tests.web.windows import assert_window
 
 _ZERO_ABILITIES = tuple(0 for _ in KNOWN_ABILITIES)
 _ABILITY_COLS = ", ".join(f"ability_{a}" for a in KNOWN_ABILITIES)
@@ -572,7 +573,7 @@ class TestEditToggle:
             cookies={"kardscm_edit": "1"},
         )
         assert r.status_code == 200
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
         assert "Soviet Rifles" in r.text
         # Before/after columns present
         assert "2" in r.text  # qty_before
@@ -630,13 +631,61 @@ class TestEditToggleButtonRender:
         assert "/request-save" not in r.text
 
 
+WINDOW_TEMPLATES = [
+    "_modal.html",
+    "_admin_form.html",
+    "_save_modal.html",
+    "_export_modal.html",
+    "_sync_confirm.html",
+    "_sync_diff.html",
+    "_sync_drift.html",
+    "_sync_empty.html",
+    "_sync_error.html",
+]
+
+
+@pytest.mark.parametrize("name", WINDOW_TEMPLATES)
+def test_every_window_uses_the_shared_frame(name: str) -> None:
+    source = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
+    assert '{% extends "_window.html" %}' in source
+
+
+def test_page_has_one_place_for_windows(client: TestClient) -> None:
+    page = client.get("/").text
+    assert re.search(r'<dialog id="window"[^>]*>\s*<div id="modal"></div>\s*</dialog>', page)
+
+
 class TestCardModal:
     def test_modal_renders(self, client: TestClient) -> None:
         r = client.get("/cards/sov_inf")
         assert r.status_code == 200
         assert "Soviet Rifles" in r.text
         assert "Standard rifles." in r.text
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
+
+    def test_modal_lists_the_properties(self, client: TestClient) -> None:
+        text = client.get("/cards/sov_inf").text
+        details = dict(re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", text))
+        assert details == {
+            "Nation": "Soviet Union",
+            "Type": "Infantry",
+            "Rarity": "Standard",
+            "Set": "Base",
+            "Abilities": "Blitz",
+            "Owned": "2",
+            "cardId": "<code>sov_inf</code>",
+        }
+
+    def test_modal_image_follows_the_page_language(self, db_path: Path) -> None:
+        with get_connection(db_path) as conn:
+            conn.execute(
+                "UPDATE cards SET imageUrl = ? WHERE cardId = ?",
+                ("/images/card/v55/en-EN/x.avif", "sov_inf"),
+            )
+            conn.commit()
+        ru = TestClient(create_app(db_path, lang_config=LANGUAGE_RU)).get("/cards/sov_inf").text
+        assert 'src="https://www.kards.com/images/card/v55/ru-RU/x.avif"' in ru
+        assert 'data-stored="https://www.kards.com/images/card/v55/en-EN/x.avif"' in ru
 
     def test_modal_unknown_card(self, client: TestClient) -> None:
         r = client.get("/cards/no_such_card")

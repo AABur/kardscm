@@ -1,25 +1,23 @@
-<div class="modal-backdrop" hx-on:click="document.getElementById('modal').replaceChildren()">
-  <div class="modal-content" hx-on:click="event.stopPropagation()">
-    <button
-      type="button"
-      class="modal-close"
-      aria-label="{{ ui.modal_close }}"
-      hx-on:click="document.getElementById('modal').replaceChildren()"
-    >×</button>
-    <h2>{{ card.title }}</h2>
-    <div class="modal-meta">
-      <span>{{ card.faction }}</span>
-      <span>·</span>
-      <span>{{ card.type }}</span>
-      <span>·</span>
-      <span>{{ card.rarity }}</span>
-      <span>·</span>
-      <span>{{ card.set }}</span>
-    </div>
-    {% if card.imageUrl %}
-      <img class="modal-image" src="https://www.kards.com{{ card.imageUrl }}" alt="{{ card.title }}">
-    {% endif %}
-    <p class="modal-text">{{ card.text }}</p>
-    <p class="modal-id">{{ ui.card_id_label }}: <code>{{ card.cardId }}</code></p>
-  </div>
+{% extends "_window.html" %}
+{% from "_macros.html" import card_image %}
+{% block kind %}card-details{% endblock %}
+{% block content %}
+{{ card_image(card) }}
+<div>
+  <h2 id="window-title">{{ card.title }}</h2>
+  {% if card.text %}<p class="card-text">{{ card.text }}</p>{% endif %}
+  <dl>
+    {% for label, value in [
+      (headers[0], card.faction),
+      (headers[2], card.type),
+      (headers[3], card.rarity),
+      (headers[5], card.set),
+      (headers[4], card.ability_list),
+      (ui.col_owned, card.quantity),
+    ] if value != "" %}
+      <dt>{{ label }}</dt><dd>{{ value }}</dd>
+    {% endfor %}
+    <dt>{{ ui.card_id_label }}</dt><dd><code>{{ card.cardId }}</code></dd>
+  </dl>
 </div>
+{% endblock %}
