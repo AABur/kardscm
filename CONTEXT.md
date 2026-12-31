@@ -85,6 +85,16 @@ the reserve pool. Cards transition into and out of reserve over time, so
 sync reports these transitions as their own category rather than as a
 generic field change.
 
+**Permanent pool**:
+The cards that the game never moves to reserve ("Core Card, Never Rotates" in the
+client). They come from many sets and are marked by the API.
+
+**Rotation**:
+The yearly move of whole sets to the reserve pool, with the winter expansion, two
+years after their release year. A mini-set rotates with the expansion before it, and
+a card that returned from reserve with the set that brought it back. Cards of the
+permanent pool do not rotate.
+
 **Ability**:
 A named game mechanic a card has (guard, blitz, smokescreen, …). One concept
 regardless of source: regular abilities come from the card JSON in the

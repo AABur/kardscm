@@ -23,6 +23,7 @@ class CardDict(TypedDict):
     defense: int | None
     operationCost: int | None
     reserved: int
+    permanent_pool: int
     image: str
     can_create: str | None
     exile: str | None

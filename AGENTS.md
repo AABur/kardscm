@@ -61,7 +61,8 @@ kardscm/importing/          KARDS TXT deck parser
 kardscm/locales/            TOML locale loader and locale data
 kardscm/web/                local FastAPI/Jinja/HTMX web UI
 kardscm/extra_abilities.py  extra-ability rule loader; owns the list of keys
-kardscm/data/               committed API baseline and extra-ability rules
+kardscm/rotation.py         loader of the dates when card sets leave the active pool
+kardscm/data/               committed API baseline, extra-ability rules, rotation dates
 tests/                      pytest suite
 ```
 
@@ -107,6 +108,8 @@ under `docs/`.
   groups in `web/constants.py`, locale files, storage tests, and docs.
 - Add mechanics and synergies only in `kardscm/data/extra_abilities.toml`, with a
   name in `en.toml` and `ru.toml`. Do not list their keys in Python code.
+- Add rotation dates only in `kardscm/data/rotation.toml`, card IDs only: no
+  titles, texts, or stats.
 - Preserve user-managed `quantity` across syncs.
 - Admin mode must stay localhost-only and must keep the pre-start DB backup.
 

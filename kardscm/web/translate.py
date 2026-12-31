@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from kardscm.config import LanguageConfig
+from kardscm.constants import SPAWNABLE_SETS
 from kardscm.export import translate_card_for_export
 from kardscm.extra_abilities import MECHANICS, SYNERGIES
+from kardscm.rotation import SCHEDULE
 from kardscm.web.constants import ABILITY_LEVELS, COMBAT_KEYWORDS, OTHER_ABILITIES
 
 _LEVEL_SUFFIX_RE = re.compile(r"\s*\d+$")
@@ -64,12 +67,34 @@ def localized_image_path(path: str, locale_key: str) -> str:
     return _IMAGE_LANGUAGE_RE.sub(rf"\g<1>{locale_key}\g<2>", path)
 
 
+def _rotation_text(card: dict, lang_config: LanguageConfig) -> str:
+    """Tell when a card leaves the active pool.
+
+    Empty for cards that only appear during a match: they belong to no pool.
+    """
+    ui = lang_config.ui_strings
+    card_set = card.get("set", "")
+    if card_set in SPAWNABLE_SETS:
+        return ""
+    if card.get("reserved"):
+        return ui["badge_reserved"]
+    if card.get("permanent_pool"):
+        return ui["rotation_never"]
+    # None means "not synced yet": the card may as well be a permanent one.
+    if card.get("permanent_pool") is not None:
+        rotation = SCHEDULE.leaves_with(card.get("cardId", ""), card_set, date.today())
+        if rotation:
+            set_name = lang_config.set_names.get(rotation.set, rotation.set)
+            return ui["rotation_leaves"].format(set=set_name, year=rotation.year)
+    return ui["rotation_unknown"]
+
+
 def to_view(card: dict, lang_config: LanguageConfig) -> dict:
     """Translate a raw DB card into a dict for Jinja templates.
 
     Reuses translate_card_for_export and adds the web-only fields the
     templates need: cardId, raw keys for icons, both kinds of abilities as one
-    list, and image paths.
+    list, the reserve state, the rotation, and image paths.
     """
     base = translate_card_for_export(card, lang_config)
     stored_image = card.get("imageUrl") or ""
@@ -80,6 +105,8 @@ def to_view(card: dict, lang_config: LanguageConfig) -> dict:
     base["faction_raw"] = card.get("faction", "")
     base["type_raw"] = card.get("type", "")
     base["rarity_raw"] = card.get("rarity", "")
+    base["reserved"] = bool(card.get("reserved"))
+    base["rotation"] = _rotation_text(card, lang_config)
     base["ability_list"] = ", ".join(
         names for names in (base["abilities"], base["extra_abilities"]) if names
     )

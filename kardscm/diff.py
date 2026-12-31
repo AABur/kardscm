@@ -10,6 +10,7 @@ Compared fields per `cardId`:
 - `faction`, `type`, `rarity`, `set`, `exile`: API code equality
 - `kredits`, `attack`, `defense`, `operationCost`: numeric equality
 - ability columns (`ability_*`): binary int equality per KNOWN_ABILITIES
+- `permanent_pool`: 0/1 equality; an unknown value in the DB counts as 0
 - `reserved`: routed into `reserved_in` / `reserved_out` categories,
   not the generic `changed` list
 
@@ -115,6 +116,11 @@ def _card_changes(old: dict, new: CardDict, locale_key: str) -> list[FieldChange
         if old_val != new_val:
             changes.append({"field": field, "old": old_val, "new": new_val})
 
+    old_permanent = int(old.get("permanent_pool") or 0)
+    new_permanent = int(new.get("permanent_pool") or 0)
+    if old_permanent != new_permanent:
+        changes.append({"field": "permanent_pool", "old": old_permanent, "new": new_permanent})
+
     old_abilities = frozenset(a for a in KNOWN_ABILITIES if old.get(f"ability_{a}"))
     new_abilities = frozenset(a for a in KNOWN_ABILITIES if new.get(f"ability_{a}"))
     if old_abilities != new_abilities:
@@ -174,6 +180,8 @@ def field_label(field: str, lang_config: LanguageConfig) -> str:
     """
     if field == "exile":
         return lang_config.ui_strings["sync_field_exile"]
+    if field == "permanent_pool":
+        return lang_config.ui_strings["rotation_label"]
     if field == "title" or field in CODE_FIELDS:
         headers = build_collection_headers(lang_config)
         return headers[COLLECTION_TABLE_FIELDS.index(field)]
@@ -198,6 +206,8 @@ def format_value(field: str, value: object, lang_config: LanguageConfig) -> str:
             translated = [lang_config.ability_names.get(str(v), str(v)) for v in value]
             return "[" + ", ".join(translated) + "]"
         return str(value)
+    if field == "permanent_pool":
+        return lang_config.ui_strings["rotation_never"] if value else "—"
     if value is None:
         return "—"
     if field in CODE_FIELDS:

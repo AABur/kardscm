@@ -36,8 +36,8 @@ SQLite collection is built on the user's own machine.
 - Syncs the full KARDS card set, including reserved and spawnable cards.
 - Preserves user-managed card quantities across syncs.
 - Shows card-set changes before applying them: new cards, changed cards
-  (title, categories, stats, abilities, text), reserve transitions, and removed
-  cards.
+  (title, categories, stats, abilities, text, permanent pool), reserve
+  transitions, and removed cards.
 - Exports the collection to XLSX or JSON.
 - Updates card quantities from an edited XLSX export.
 - Adds decks from KARDS client TXT files; replaces, deletes, and exports saved
@@ -47,6 +47,7 @@ SQLite collection is built on the user's own machine.
 - Provides an admin-only local mode for full card-field correction with an
   automatic database backup.
 - Tracks API contract drift against a committed baseline.
+- Shows which cards never rotate and when the others leave the active pool.
 - Tags card mechanics and synergies that the official GraphQL API does not mark,
   such as Destruction, Navy, or T-34.
 
@@ -187,7 +188,9 @@ and is unaffected by `--lang`. The `veteran` attribute stands for
 `BecomesVeteran:<cardId>` in the API: the unit upgrades into a veteran version.
 Known limitation: attributes the API exposes but this tool does not recognize
 (for example `VeteranOf`) are dropped during normalization and therefore never
-appear in the JSON.
+appear in the JSON. `permanent_pool` is 1 for cards that never rotate and 0 for
+the others; it is `null` until the first sync after updating from version 0.10.0
+or older.
 
 To update quantities from an edited spreadsheet:
 
@@ -294,7 +297,31 @@ the **veteran** versions that units upgrade into. Neither can be owned. Check
 **Spawnable cards** to look them up.
 
 Cards in the game's reserve pool are hidden by default too. Check **Reserved
-cards** to show them.
+cards** to show them. They are marked with a crossed-out shield, on the card image
+and next to the name in the table.
+
+**Only cards that never rotate** leaves the cards of the permanent pool: they
+always stay in the active pool, so they are safe to craft.
+
+### Card Rotation
+
+Once a year, with the winter expansion, the game moves the card sets released two
+years earlier to the reserve pool. The **Rotation** line in the card details tells
+what happens to the card:
+
+- **Never rotates**: the card is in the permanent pool.
+- **Rotates with Homefront in 2027**: the card leaves the active pool together with
+  this set. A card that returned from reserve leaves with the set that brought it
+  back, not with its own.
+- **Reserved**: the card is in the reserve pool now.
+- **Date unknown**: the card has returned from reserve, but this version of
+  `kardscm` does not know with which set, or the set is newer than this version.
+
+The line is missing for cards that only appear during a match.
+
+After updating from version 0.10.0 or older, run `kardscm sync` once: until then
+active cards have the date unknown, and the filter finds nothing. The sync reports
+about 410 changed cards, the whole permanent pool. This happens only once.
 
 ### Editing Quantities
 
@@ -337,8 +364,8 @@ kardscm --lang ru web --admin
 ```
 
 Admin mode is for trusted local correction of collection data. It exposes editable
-card stats, categories, ability flags, extra-ability flags, reserved state, and
-localized title/text for the active locale. Click a card in either view to open
+card stats, categories, ability flags, extra-ability flags, reserved state,
+permanent pool, and localized title/text for the active locale. Click a card in either view to open
 the edit form.
 
 Admin mode:
@@ -350,8 +377,8 @@ Admin mode:
 - does not register admin routes unless `--admin` is passed
 
 Manual edits are not permanent, except card quantities. When you apply sync
-changes, every card gets its stats, categories, abilities, reserved state, title,
-and text from the API again. The sync diff lists the edits it is about to
+changes, every card gets its stats, categories, abilities, reserved state,
+permanent pool, title, and text from the API again. The sync diff lists the edits it is about to
 overwrite, but not a title or text edited in another language than the one you
 sync with.
 

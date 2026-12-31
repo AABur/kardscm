@@ -416,6 +416,19 @@ button { cursor: pointer; }
   font-weight: 700;
 }
 
+/* On the picture, under the cost: the lower corners hold the card text. */
+.reserved-badge {
+  position: absolute;
+  top: 16%;
+  left: -5px;
+  display: grid;
+  padding: 6px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.reserved-badge .named-icon { display: grid; }
+.reserved-badge .icon { width: 30px; height: 30px; }
+
 .cards-table {
   width: 100%;
   border-collapse: collapse;
@@ -484,6 +497,8 @@ button { cursor: pointer; }
 }
 .named-icon .icon { width: 26px; height: 26px; }
 .named-icon .icon.rarity { width: auto; height: 15px; }
+.reserved-mark { margin-right: 6px; }
+.reserved-mark .icon { display: inline-block; width: 22px; height: 22px; vertical-align: -5px; }
 
 .qty-cell {
   text-align: right;

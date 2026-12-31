@@ -213,6 +213,19 @@ class TestAdminSave:
             ).fetchone()
         assert val == 1
 
+    @pytest.mark.parametrize(("form", "expected"), [({"permanent_pool": "1"}, 1), ({}, 0)])
+    def test_updates_permanent_pool(
+        self, db_path: Path, form: dict[str, str], expected: int
+    ) -> None:
+        client = _admin_client(db_path)
+        assert 'name="permanent_pool"' in client.get("/admin/cards/sov_inf/edit").text
+        assert client.post("/admin/cards/sov_inf", data=self._full_form(**form)).status_code == 200
+        with get_connection(db_path) as conn:
+            (val,) = conn.execute(
+                "SELECT permanent_pool FROM cards WHERE cardId = ?", ("sov_inf",)
+            ).fetchone()
+        assert val == expected
+
     def test_unchecked_ability_clears_column(self, db_path: Path) -> None:
         # Pre-set the ability, then post a form that omits it (== unchecked).
         with get_connection(db_path) as conn:

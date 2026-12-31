@@ -132,6 +132,7 @@ _PAGE_KEYS_NAMED_EVERYWHERE = {
         "search_placeholder",
         "toggle_spawnable",
         "toggle_reserved",
+        "toggle_permanent",
         "toggle_exiles",
         "toggle_owned",
         "filter_nations",
@@ -159,6 +160,11 @@ _PAGE_KEYS_NAMED_EVERYWHERE = {
         "view_table",
         "col_card",
         "col_owned",
+        "badge_reserved",
+        "rotation_label",
+        "rotation_never",
+        "rotation_leaves",
+        "rotation_unknown",
     )
 }
 

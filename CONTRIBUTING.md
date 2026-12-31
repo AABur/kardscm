@@ -118,12 +118,13 @@ kardscm/
   extra_abilities.py  rules that tag cards with mechanics and synergies
   helpers.py          small parsing/text helpers
   models.py           TypedDict models used across modules
+  rotation.py         dates when card sets leave the active pool
   scraping/           GraphQL probe, fetch, normalization, API baseline drift
   storage/            SQLite schema, migrations, card/deck persistence, backups
   export/             collection and deck exporters
   importing/          KARDS client deck TXT parser
   locales/            TOML locale files and locale loader
-  data/               committed API baseline and extra-ability rules
+  data/               committed API baseline, extra-ability rules, rotation dates
   web/                FastAPI + Jinja2 + HTMX local web UI
 tests/                pytest suite
 ```
@@ -205,6 +206,8 @@ Schema initialization also handles:
 - ability columns: `_ensure_ability_columns` idempotently adds missing `ability_*`
   columns; they stay 0 until the next sync
 - extra-ability columns: idempotently add missing `extra_ability_*` columns
+- `permanent_pool` column: added when it is missing; it stays `NULL` (unknown)
+  until the next sync, because 0 would show a wrong rotation date
 - extra-ability rules: apply them again when their hash changes
 
 ## Sync And API Drift
@@ -263,6 +266,7 @@ together:
   `[sets]`; use the official titles from kards.com
 - `kardscm/data/extra_abilities.toml`: a new ship prefix in the `naval` rule, if
   the set brings ships of another navy; other rules tag new cards by themselves
+- `kardscm/data/rotation.toml` (sets only, see [Card Rotation](#card-rotation))
 
 `tests/test_constants.py` fails when an accepted baseline contains a faction or
 type that the filters, the deck importer, or the maintained locales miss. Card
@@ -331,6 +335,41 @@ The rules are applied in two cases: when the schema initializes after the rules
 have changed (every command that opens the database initializes it), and when a
 sync applies a non-empty diff. A sync without changes does not apply unchanged
 rules again.
+
+## Card Rotation
+
+The API tells which cards never rotate (`permanent_pool`) and which are in reserve
+(`reserved`). It does not tell when the other cards leave the active pool, so the
+dates are kept by hand in `kardscm/data/rotation.toml`; `kardscm/rotation.py` loads
+and checks the file at import.
+
+```toml
+[Homefront]
+year = 2027
+returned = [
+    "seaforth_highlanders",
+]
+```
+
+- The section is the set code from the API. `year` is the release year of the set
+  plus two: it leaves with the winter expansion of that year.
+- `returned` lists the `cardId`s of older cards that this set brought back from
+  reserve. They leave together with it. Keep only IDs here: the repository ships no
+  card data.
+
+Update the file with every big expansion:
+
+1. Add a section for the new set. A mini-set needs none: its cards have the set code
+   of the expansion before it.
+2. Add the returned cards from the announcement on
+   [kards.com/news](https://www.kards.com/news) and link it above the section.
+   Leave out cards of the permanent pool. A sync lists the same cards under
+   "Returned from reserve".
+3. After a winter expansion, delete the sections of the sets that have rotated out.
+
+A card that is missing here shows "Date unknown", and so does a date from a past
+year. A mistake in the file stops every command with a message that names the
+section.
 
 ## Locales
 
