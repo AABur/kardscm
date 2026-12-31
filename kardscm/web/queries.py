@@ -1,4 +1,4 @@
-"""SQL query builder for the webUI card table.
+"""SQL query builder for the webUI card list.
 
 Builds parametrized SQL with AND-combined filters and a whitelisted sort
 column. The query targets the existing `cards` table; no schema changes.
@@ -58,7 +58,7 @@ _MIN_ABILITY_QUERY_LENGTH = 3
 
 @dataclass(frozen=True)
 class CardFilters:
-    """Filter state for the webUI card table."""
+    """Filter state for the webUI card list."""
 
     factions: list[str] = field(default_factory=list)
     types: list[str] = field(default_factory=list)

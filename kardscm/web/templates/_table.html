@@ -8,13 +8,13 @@
 <table class="cards-table">
   <thead>
     <tr>
-      <th class="wide-only"></th>
+      <th class="not-phone"></th>
       {{ sort_header("kredits", headers[7], "num") }}
       {{ sort_header("title", ui.col_card) }}
       {{ sort_header("type", headers[2]) }}
       {{ sort_header("attack", headers[8], "num") }}
       {{ sort_header("defense", headers[9], "num") }}
-      {{ sort_header("operationCost", ui.col_cost, "num wide-only", ui.admin_field_cost) }}
+      {{ sort_header("operationCost", ui.col_cost, "num not-phone", ui.admin_field_cost) }}
       <th class="wide-only">{{ headers[4] }}</th>
       {{ sort_header("faction", headers[0], "wide-only") }}
       {{ sort_header("rarity", headers[3], "wide-only") }}
