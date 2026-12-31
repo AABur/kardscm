@@ -184,6 +184,106 @@ def test_every_locale_names_the_shipped_filters(lang: LanguageConfig) -> None:
     assert _FILTER_KEYS_NAMED_EVERYWHERE.isdisjoint(lang.fallback_warnings)
 
 
+# The ability line of the card images, without the level. en and ru are left out:
+# they were right before this table.
+_ABILITY_KEYS = (
+    "alpine ambush blitz bond covert fury guard heavyArmor intel "
+    "mobilize pincer salvage shock smokescreen veteran"
+).split()
+_PRINTED_ABILITY_NAMES = {
+    "de": "Alpin, Hinterhalt, Blitz, Bindung, Verdeckt, Schnellfeuer, Wache, "
+    "Schwere Panzerung, Spionage, Mobilisieren, Zangenangriff, Bergung, Schock, "
+    "Vernebelung, Veteran",
+    "es": "Alpina, Emboscada, Blitz, Vínculo, Encubierta, Furia, Guardia, "
+    "Blindaje pesado, Inteligencia, Movilizar, Pinza, Reutilización, Choque, "
+    "Cortina de humo, Veterana",
+    "fr": "Alpine, Embuscade, Blitz, Lien, Secret, Fureur, Garde, Blindage, "
+    "Renseignement, Mobiliser, Tenaille, Récupération, Choc, Écran de fumée, Vétéran",
+    "it": "Alpino, Imboscata, Blitz, Legame, Copertura, Furia, Guardia, "
+    "Armatura Pesante, Intelligence, Mobilitazione, Tenaglia, Recupero, Shock, "
+    "Cortina Fumogena, Veterano",
+    "pt": "Alpino, Emboscada, Blitz, Vínculo, Encoberto, Fúria, Guarda, "
+    "Armadura pesada, Inteligência, Mobilizar, Pinça, Recuperação, Choque, "
+    "Cortina de fumaça, Veterano",
+    "pl": "Jednostka alpejska, Zasadzka, Impet, Więź, Ukrycie, Furia, Straż, "
+    "Ciężki Pancerz, Wywiad, Mobilizacja, Kleszcze, Odzyskaj, Wstrząs, "
+    "Zasłona Dymna, Weteran",
+    "ja": "山岳, 奇襲, 電撃, 絆, 隠密, フューリー, 護衛, 重装甲, 諜報, 動員, 挟撃, "
+    "サルベージ, 衝撃, 煙幕, ベテラン",
+    "ko": "알파인, 매복, 기습, 결속, 비밀, 분노, 근위, 중장갑, 정보, 집결, 협공, 노획, "
+    "충격, 연막, 베테랑",
+    "zh": "山地, 伏击, 闪击, 协力, 隐蔽, 奋战, 守护, 重甲, 情报, 动员, 钳击, 收缴, "
+    "冲击, 烟幕, 老兵",
+    "zh-Hant": "山地, 伏擊, 閃擊, 協力, 隱蔽, 奮戰, 守護, 重甲, 情報, 動員, 鉗擊, 收繳, "
+    "衝擊, 煙幕, 老兵",
+}
+
+# Titles from the collection page of kards.com.
+_SET_KEYS = (
+    "Base CallToArms OceaniaStorm Homefront NavalWarfare BloodAndIron CovertOps "
+    "WinterWar BrothersInArms TheatersOfWar WorldAtWar Legions Breakthrough Allegiance"
+).split()
+_OFFICIAL_SET_NAMES = {
+    "de": "Basis, Zu den Waffen, Sturm Ozeaniens, Heimatfront, Krieg zur See, "
+    "Blut & Eisen, Verdeckte Operationen, Winterkrieg, Waffenbrüder, "
+    "Kriegsschauplätze, Welt im Krieg, Legionen, Durchbruch, Treue",
+    "es": "Base, Llamamiento a las Armas, Tormenta Oceánica, Frente Interno, "
+    "Guerra Naval, Sangre y Hierro, Operaciones Encubiertas, Guerra de Invierno, "
+    "Hermanos de Armas, Teatros de operaciones, Mundo en Guerra, Legiones, Avance, "
+    "Lealtad",
+    "fr": "Base, Appel aux Armes, Tempête en Océanie, Front Intérieur, Guerre Navale, "
+    "Du Fer et du Sang, Opérations Secrètes, Guerre d'Hiver, Frères d'Armes, "
+    "Théâtres de Guerre, Monde en Guerre, Légions, Percée, Allégeance",
+    "it": "Base, Chiamata alle Armi, Tempesta in Oceania, Fronte Interno, "
+    "Guerra Navale, Ferro e Sangue, Operazioni Segrete, Guerra d'Inverno, "
+    "Compagni d'Armi, Teatri di Guerra, Mondo in Guerra, Legioni, Breccia, Fedeltà",
+    "pt": "Base, Chamado às Armas, Tempestade Oceânica, Frente Interna, Guerra Naval, "
+    "Sangue & Ferro, Operações Secretas, Guerra de Inverno, Irmãos de Armas, "
+    "Teatros de Guerra, Mundo em Guerra, Legiões, Avanço, Fidelidade",
+    "pl": "Podstawowy, Wezwanie do broni, Burza w Oceanii, Front krajowy, "
+    "Wojna morska, Krew i żelazo, Tajne operacje, Wojna zimowa, Towarzysze broni, "
+    "W ogniu wojny, Świat w stanie wojny, Legiony, Przełom, Lojalność",
+    "ja": "基地, 全軍結集, オセアニアストーム, 国内戦線, 海戦, 鉄血, 隠密作戦, 冬戦争, "
+    "戦友, 戦域, 世界戦争, レギオン, 突破作戦, 忠誠",
+    "ko": "기본, 총동원령, 오세아니아 폭풍, 본토 전선, 해상 전투, 피와 강철, 비밀 작전, "
+    "겨울 전쟁, 전우, 전쟁, 세계는 전쟁 중, 군단, 돌파작전, 충성",
+    "zh": "基礎, 战火号召, 澳新风暴, 国土阵线, 海战, 血与铁, 秘密行动, 冬季战争, 战友, "
+    "战区, 世纪大战, 军团, 突破, 忠诚",
+    "zh-Hant": "基礎, 戰火號召, 澳紐風暴, 國土陣線, 海戰, 血與鐵, 秘密行動, 冬季戰爭, "
+    "戰友, 戰區, 世紀大戰, 軍團, 突破, 忠誠",
+}
+
+
+@pytest.mark.parametrize("code", _PRINTED_ABILITY_NAMES)
+def test_ability_names_match_the_printed_cards(code: str) -> None:
+    printed = dict(zip(_ABILITY_KEYS, _PRINTED_ABILITY_NAMES[code].split(", "), strict=True))
+    # Japanese cards print the level right after the name.
+    gap = "" if code == "ja" else " "
+    for key in ("heavyArmor", "intel"):
+        name = printed.pop(key)
+        printed |= {f"{key}{level}": f"{name}{gap}{level}" for level in (1, 2, 3)}
+    names = LANGUAGES[code].ability_names
+    assert {key: names[key] for key in printed} == printed
+
+
+@pytest.mark.parametrize("code", _OFFICIAL_SET_NAMES)
+def test_set_names_match_the_official_site(code: str) -> None:
+    official = dict(zip(_SET_KEYS, _OFFICIAL_SET_NAMES[code].split(", "), strict=True))
+    names = LANGUAGES[code].set_names
+    assert {key: names[key] for key in official} == official
+
+
+def test_japanese_sissi_is_named_as_in_card_texts() -> None:
+    assert LANGUAGES["ja"].extra_ability_names["sissi"] == "SISSI"
+
+
+@pytest.mark.parametrize("lang", LANGUAGES.values(), ids=LANGUAGES.keys())
+def test_set_and_ability_names_are_filled_and_distinct(lang: LanguageConfig) -> None:
+    for names in (lang.set_names, lang.ability_names, lang.extra_ability_names):
+        assert all(names.values())
+        assert len(set(names.values())) == len(names)
+
+
 # ---------------------------------------------------------------------------
 # Tests using _build_registry(tmp_path) for isolation
 # ---------------------------------------------------------------------------

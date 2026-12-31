@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Ability names match the printed cards in every language.** Italian used
+  Spanish names, French, Polish and the Asian languages mostly English ones, and
+  German, Spanish and Portuguese had a few wrong ones. Pincer now has a name in
+  every language.
+- **Set names match the official site.** Japanese, Korean and Chinese showed most
+  sets under the name of another set, and Base or World at War had no name in
+  several languages.
+
 ### Added
 
 - **Badge on reserved cards (web UI).** With **Reserved cards** checked, cards in the

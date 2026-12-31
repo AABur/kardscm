@@ -382,8 +382,18 @@ When adding or changing a locale:
 
 1. Use `kardscm/locales/en.toml` as the schema reference.
 2. Omit unknown translations instead of setting them to empty strings.
-3. Run `uv run pytest tests/test_locales.py -v`.
-4. If user-facing language behavior changes, update `README.md`.
+3. Take game terms from the game, not from a dictionary:
+   - abilities: the ability line on the card image in that language. Pincer is
+     printed only in the card text. Do not use the search on kards.com: its index
+     misses some names.
+   - sets: the source of the collection page in that language, for example
+     `https://www.kards.com/ja/decks/collection`, as
+     `"key":"<Set>","title":"..."`. When that title is in English or has a typo,
+     use the one from the site menu on the same page. Write titles that the site
+     prints in capitals in normal case.
+4. Run `uv run pytest tests/test_locales.py -v`. It compares the names with the
+   tables of printed and official ones, so update the tables too.
+5. If user-facing language behavior changes, update `README.md`.
 
 ## Web UI
 
