@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
+from kardscm.web import translate
 from kardscm.web.app import _resolve_lang, create_app, run
 from kardscm.web.deps import _open_conn
 
@@ -205,6 +207,87 @@ class TestIndex:
         r = client.get("/")
         # 3 visible (reserved excluded) of 4 total
         assert "3 / 4" in r.text
+
+
+class TestFilterPanel:
+    @staticmethod
+    def _form(client: TestClient, **params: object) -> str:
+        text = client.get("/", params=params).text
+        return text.split('id="filters"')[1].split("</form>")[0]
+
+    @staticmethod
+    def _set_summary(html: str) -> str:
+        match = re.search(r'<summary id="set-summary"[^>]*>(.*?)</summary>', html, re.S)
+        assert match is not None
+        return match[1].strip()
+
+    def test_own_filters_come_after_the_standard_ones(self, client: TestClient) -> None:
+        form = self._form(client)
+        assert re.findall(r"<legend>(.*?)</legend>", form) == [
+            "Nations",
+            "Kredits",
+            "Other",
+            "Types",
+            "Rarity",
+            "Set",
+            "Combat Keywords",
+            "Other abilities",
+            "Mechanics",
+            "Synergies",
+        ]
+        standard, own = form.split('id="own-filters"')
+        assert 'name="q"' in standard
+        assert 'name="spawnable"' in standard and 'name="reserved"' in standard
+        assert 'name="exiles"' in own and 'name="owned"' in own
+
+    def test_nations_keep_the_order_of_the_site(self, client: TestClient) -> None:
+        nations = re.findall(r'name="factions" value="(\w+)"', self._form(client))
+        assert nations[:4] == ["Germany", "Britain", "Soviet", "USA"]
+        assert nations[-1] == "Neutral"
+
+    def test_icon_boxes_have_a_name_and_a_tooltip(self, client: TestClient) -> None:
+        form = self._form(client)
+        for icon, label in (
+            ("faction-Britain", "Britain"),
+            ("type-countermeasure", "Countermeasure"),
+            ("rarity-Elite", "Elite"),
+        ):
+            box = next(b for b in re.findall(r"<label.*?</label>", form, re.S) if f"#{icon}" in b)
+            assert f'title="{label}"' in box
+            assert f'aria-label="{label}"' in box
+
+    def test_nation_has_a_plain_and_a_colored_icon(self, client: TestClient) -> None:
+        form = self._form(client)
+        assert '#faction-Poland"' in form
+        assert '#faction-Poland-on"' in form
+
+    @pytest.mark.parametrize(
+        ("sets", "summary"),
+        [([], "All sets"), (["Legions"], "Legions"), (["Legions", "Base"], "Sets: 2")],
+    )
+    def test_set_summary(self, client: TestClient, sets: list[str], summary: str) -> None:
+        assert self._set_summary(self._form(client, sets=sets)) == summary
+        partial = client.get("/cards", params={"sets": sets}).text
+        assert self._set_summary(partial) == summary
+        assert re.search(r'id="set-summary"[^>]*hx-swap-oob="true"', partial)
+
+    def test_new_synergy_needs_no_template_change(
+        self, db_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # A synergy is added in extra_abilities.toml and named in the locale files.
+        monkeypatch.setattr(translate, "SYNERGIES", (*translate.SYNERGIES, "zeppelin"))
+        names = {**LANGUAGE_EN.extra_ability_names, "zeppelin": "Zeppelin"}
+        cfg = replace(LANGUAGE_EN, extra_ability_names=names)
+        form = self._form(TestClient(create_app(db_path, lang_config=cfg)))
+        synergies = form.split("<legend>Synergies</legend>")[1].split("</fieldset>")[0]
+        assert 'name="extra_abilities" value="zeppelin"' in synergies
+        assert "Zeppelin" in synergies
+
+    def test_page_shows_each_live_part_once(self, client: TestClient) -> None:
+        page = client.get("/").text
+        assert page.count('id="counter"') == 1
+        assert page.count('id="set-summary"') == 1
+        assert "hx-swap-oob" not in page
 
 
 class TestCardsPartial:
@@ -660,8 +743,6 @@ class TestLegacyDatabase:
 
 class TestLocaleWarningStrip:
     def test_strip_visible_when_warnings_present(self, db_path: Path) -> None:
-        from dataclasses import replace
-
         cfg = replace(LANGUAGE_EN, fallback_warnings=["abilities.mobilize"])
         app = create_app(db_path, lang_config=cfg)
         client = TestClient(app)

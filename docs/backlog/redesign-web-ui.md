@@ -52,6 +52,8 @@ Not a goal: a faster way to enter quantities. The maintainer wants that later, s
 - Set is a drop-down with checkboxes; several sets can be selected.
 - "Other" sits next to Kredits and not in its own row, unlike on the site. This saves a row.
 - Filter logic does not change.
+- The groups with abilities, mechanics and synergies are drawn from `facets.ability_groups`, never from a list in a
+  template. A new synergy still takes only a section in `extra_abilities.toml` and names in `en.toml` and `ru.toml`.
 - Below 760 px of width, rows 3 to 5 fold into one "more filters" button.
 
 ## Result bar
@@ -112,7 +114,8 @@ request. The address is replaced, not added to the browser history, so that typi
 - Icons are our own drawings. The repository must not contain KARDS graphics.
 - Germany is the plain straight-armed cross, Finland the flag cross, as neutral as on the official site.
 - No JavaScript build. One small script file for removing filters, "reset all" and closing the drop-down and windows.
-- New interface texts go into all 12 locales; a missing one would show the English fallback warning. Names of the
+- New interface texts go into all 12 locales; a missing one would show the English fallback warning. The search
+  hint says in every language that it also looks in texts and ability names. Names of the
   standard filters come from the official page in each language.
 
 ## Order of work

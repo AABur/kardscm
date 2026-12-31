@@ -21,6 +21,7 @@
 - Colors and fonts exactly as in the "Look" section of the spec.
 - `id="filters"`, `id="counter"`, `id="modal"` and `id="card-row-<cardId>"` stay.
 - Exports do not change. Quantities survive everything.
+- Ability, mechanic and synergy boxes come from `facets.ability_groups`. No template or script lists their keys.
 - Baseline before the work: 674 tests pass, coverage 97%.
 
 ## Review Focus
@@ -74,7 +75,7 @@
 
 **Interfaces:** Produces the form fields `sort`, `direction`, `view` (hidden); `<summary id="set-summary">` that says "All sets", the name of the one selected set, or "Sets: N"; in `ui.js` one listener per kind: `[data-sort]`/`[data-direction]`, `[data-view]`, `[data-remove-name]`/`[data-remove-value]`, `[data-reset]`, `#sort-select`. Each changes form fields and calls `htmx.trigger("#filters", "change")`.
 
-- [ ] Failing tests: rows and groups in the order of the spec; every icon box has `aria-label` and a tooltip; the set summary for 0, 1 and 2 sets; own filters come after the standard ones.
+- [ ] Failing tests: rows and groups in the order of the spec; every icon box has `aria-label` and a tooltip; the set summary for 0, 1 and 2 sets; own filters come after the standard ones; a synergy that exists only in the rules and in the locale appears in the panel.
 - [ ] Implement as in the mockup. Below 760 px `#own-filters` is hidden until `#more-filters` is pressed.
 - [ ] Commit `feat: rebuild the filter panel`.
 
