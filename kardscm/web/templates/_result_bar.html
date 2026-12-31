@@ -15,9 +15,13 @@
 } %}
 <div id="result-bar" class="result-bar"{% if oob %} hx-swap-oob="true"{% endif %}>
   <span id="counter" class="counter" aria-live="polite">{{ ui.found }}: {{ cards | length }}</span>
+  {% if active_filters %}
+  <div class="pills">
   {% for filter in active_filters %}
     <a class="pill" href="{{ filter.url }}" data-remove-name="{{ filter.name }}" data-remove-value="{{ filter.value }}" title="{{ ui.remove_filter }}">{{ filter.label }}{{ icon("close") }}</a>
   {% endfor %}
+  </div>
+  {% endif %}
   {% if reset_url %}<a class="link" href="{{ reset_url }}" data-reset>{{ ui.reset_all }}</a>{% endif %}
   <div class="result-tools">
     <button type="button" id="to-filters" class="link">{{ ui.to_filters }}</button>

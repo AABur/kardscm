@@ -310,8 +310,10 @@ button { cursor: pointer; }
   font-variant-numeric: tabular-nums;
 }
 
+.pills { display: contents; }
 .pill {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   height: 32px;
@@ -511,7 +513,18 @@ button { cursor: pointer; }
 
 @media (max-width: 760px) {
   .card-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .result-tools { margin-left: 0; }
+  /* Many filters must not fill the screen: one line that scrolls sideways. */
+  .pills {
+    display: flex;
+    order: 1;
+    flex: 1 0 100%;
+    gap: 8px;
+    margin: -4px;
+    padding: 4px; /* room for the focus outline, which the scroll box would cut */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .result-tools { display: contents; }
   .row-name,
   .row-text { hyphens: auto; overflow-wrap: anywhere; }
   .cards-table th,
