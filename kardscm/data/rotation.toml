@@ -1,0 +1,124 @@
+# When card sets leave the active pool, and which older cards leave with them.
+#
+# A section is a set code from the API. The set moves to reserve with the winter
+# expansion of `year`, two years after its own release year; cards of a mini-set
+# have the code of the expansion before it. `returned` lists the IDs of cards of
+# older sets that came back from reserve with this set: they leave together with
+# it. The API does not mark these cards, so the lists follow the news linked below.
+#
+# Rules: https://www.kards.com/news/new-rotation-system-dev-blog-2026
+# How to update this file: CONTRIBUTING.md, "Card Rotation".
+
+# https://www.kards.com/news/rotation-list-for-naval-warfare
+# https://www.kards.com/news/air-supremacy-fall-release-patch-notes
+[NavalWarfare]
+year = 2027
+returned = [
+    "32nd_infantry_regiment",
+    "5th_rangers",
+    "argyllshire_highlanders",
+    "blockade",
+    "carrier_cover",
+    "confusion",
+    "counter_strike",
+    "eagle_day",
+    "edge_of_the_empire",
+    "entrapment",
+    "f4f4_wildcat",
+    "fog_of_war",
+    "fw_200_condor",
+    "imperial_decree",
+    "ki46_dinah_iii",
+    "kriegsmarine",
+    "minority_recruits",
+    "order_227",
+    "oxford",
+    "partisans",
+    "rout",
+    "scouting_party",
+    "stand_fast",
+    "sunderland_mk_v",
+    "tiger_ie",
+    "type_94_tk",
+    "u16",
+]
+
+# https://www.kards.com/news/homefront-card-rotation
+[Homefront]
+year = 2027
+returned = [
+    "17th_infantry_regiment",
+    "25th_infantry_regiment",
+    "arming_the_resistance",
+    "bryansk_irregulars",
+    "c47_skytrain",
+    "five_year_plan",
+    "for_the_emperor",
+    "joint_operation",
+    "ki61ii_tony",
+    "last_rites",
+    "m16_halftrack",
+    "monastyr",
+    "royal_ulster_rifles",
+    "seaforth_highlanders",
+    "u48",
+]
+
+# https://www.kards.com/news/oceania-storm-card-rotation-summer-2026
+[OceaniaStorm]
+year = 2028
+returned = [
+    "106th_quartermasters",
+    "1097_volksgrenadier",
+    "507th_pir",
+    "a36_apache",
+    "bombing_raid",
+    "close_combat",
+    "cross_of_lorraine",
+    "deep_operation",
+    "frontal_assault",
+    "greater_purpose",
+    "heinkel_he_115",
+    "ki100_goshikisen",
+    "ki44_tojo",
+    "manchester_ia",
+    "observer_corps",
+    "overcast",
+    "p40b_tomahawk",
+    "precision_bombing",
+    "radar_alert",
+    "rnzaf_kittyhawk",
+    "sd_kfz_222",
+    "spoils_of_war",
+]
+
+# https://www.kards.com/news/call-to-arms-returning-cards
+[CallToArms]
+year = 2028
+returned = [
+    "1st_airborne",
+    "39_panzergrenadier",
+    "5th_parachute_brigade",
+    "73e_rgiment_dinfanterie",
+    "a5m4_claude",
+    "ancient_empire",
+    "commandos_kieffer",
+    "envelop",
+    "fiat_g_50_fi",
+    "h39_swg",
+    "hold_the_line",
+    "ki51_sonia",
+    "l640",
+    "m24_chaffee",
+    "n1kj_shiden",
+    "p39_airacobra",
+    "parade",
+    "red_dawn",
+    "refit",
+    "root_out_the_enemy",
+    "sb2c_helldiver",
+    "spearhead",
+    "spitfire_mk_iia",
+    "t35",
+    "usaaf_spitfire_ix",
+]
