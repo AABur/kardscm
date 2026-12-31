@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Badge on reserved cards (web UI).** With **Reserved cards** checked, cards in the
+  reserve pool are marked with a crossed-out shield, in the card grid and in the
+  table. Previously, they looked the same as active cards.
+- **Rotation in the card details (web UI).** A card never rotates, or rotates with a
+  certain set in a certain year. For cards that returned from reserve it is the set
+  that brought them back.
+- **Only cards that never rotate**: a filter for the cards of the permanent pool, as
+  on the official site.
+- The JSON export has `permanent_pool`, and admin mode can edit it.
+
+### Changed
+
+- **The sync stores the permanent pool of the game.** Run `kardscm sync` once after
+  updating: until then active cards have the rotation date unknown, and the new
+  filter is empty. Existing databases are kept, and the sync reports about 410 cards
+  as changed once.
+
 ## [0.10.0] - 2026-12-31
 
 ### Fixed
