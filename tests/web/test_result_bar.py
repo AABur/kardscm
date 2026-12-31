@@ -80,6 +80,12 @@ def _card_ids(html: str) -> list[str]:
     return re.findall(r'id="card-row-(\w+)"', html)
 
 
+def _card_parts(html: str) -> dict[str, str]:
+    """Split the results into the HTML of each card."""
+    parts = re.split(r'id="card-row-(\w+)"', html)
+    return dict(zip(parts[1::2], parts[2::2], strict=True))
+
+
 class TestActiveFilters:
     def test_one_entry_per_value_with_the_address_without_it(self) -> None:
         params = [("factions", "Soviet"), ("factions", "USA"), ("q", "rifles"), ("sort", "title")]
@@ -178,6 +184,19 @@ class TestCards:
     def test_badge_shows_owned_cards_only(self, client: TestClient) -> None:
         results = _results(client.get("/").text)
         assert re.findall(r'class="owned"[^>]*>([^<]*)<', results) == ["×2"]
+
+    @pytest.mark.parametrize("view", ["cards", "table"])
+    def test_reserved_cards_have_a_named_badge(
+        self, client: TestClient, db_path: Path, view: str
+    ) -> None:
+        with closing(get_connection(db_path)) as conn:
+            conn.execute("UPDATE cards SET reserved = 1 WHERE cardId = 'dear'")
+            conn.commit()
+        page = client.get("/", params={"view": view, "reserved": "true"}).text
+        cards = _card_parts(_results(page))
+        assert set(cards) == {"cheap", "dear", "markup"}
+        assert [card_id for card_id, html in cards.items() if "#reserved" in html] == ["dear"]
+        assert 'aria-label="Reserved" title="Reserved"' in cards["dear"]
 
     @pytest.mark.parametrize("view", ["cards", "table"])
     def test_name_with_markup_is_shown_as_text(self, client: TestClient, view: str) -> None:

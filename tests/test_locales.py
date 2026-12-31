@@ -159,6 +159,7 @@ _PAGE_KEYS_NAMED_EVERYWHERE = {
         "view_table",
         "col_card",
         "col_owned",
+        "badge_reserved",
     )
 }
 

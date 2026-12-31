@@ -31,6 +31,7 @@ def _symbols() -> dict[str, ET.Element]:
         *(f"faction-{faction}-on" for faction in FACTIONS),
         *(f"type-{card_type}" for card_type in TYPES),
         *(f"rarity-{rarity}" for rarity in RARITIES),
+        "reserved",
         "close",
     ],
 )
