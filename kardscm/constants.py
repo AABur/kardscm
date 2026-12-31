@@ -69,8 +69,7 @@ GRAPHQL_VARIABLES: dict = {
     "showReserved": True,
 }
 
-# Internal field names for the 12-column collection XLSX export. The order
-# mirrors the web collection table (kardscm/web/templates/_table.html) exactly.
+# Internal field names for the 12-column collection XLSX export, in column order.
 COLLECTION_TABLE_FIELDS: list[str] = [
     "faction",
     "title",

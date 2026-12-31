@@ -254,8 +254,10 @@ baseline file is missing; there is no separate init command.
 A new faction halts the sync; a new card set does not. Either way, update these
 together:
 
-- `kardscm/web/constants.py`: `FACTIONS`, `SETS` (sets keep the order of the
-  official collection page)
+- `kardscm/web/constants.py`: `FACTIONS`, `SETS` (both keep the order of the
+  official collection page; sorting by nation follows it too)
+- `kardscm/web/static/icons.svg`: `faction-<name>` and `faction-<name>-on`
+  (factions only, see [Web UI](#web-ui))
 - `kardscm/constants.py`: `DECK_NATION_TO_DB` (factions only)
 - `kardscm/locales/*.toml`: `[factions]` and `[nation_display_names]`, or
   `[sets]`; use the official titles from kards.com
@@ -349,6 +351,37 @@ When adding or changing a locale:
 The web UI is server-rendered FastAPI + Jinja2 + HTMX. There is no JavaScript
 build pipeline.
 
+The state of the page lives in the fields of the filter form (`_filters.html`),
+including hidden ones for the sorting and the view. `GET /cards` gets the whole
+form and answers with the results (`_results.html`: `_card_tile.html` for the
+cards, `_table_row.html` for the table) and, out of band, with the result bar and
+the summary of the set list. The `HX-Replace-Url` header puts the state into the
+page address.
+
+Static files, all directly in `kardscm/web/static/`:
+
+- `ui.js` covers what HTML and HTMX do not: controls outside of the form that
+  change its fields, opening and closing the window, and images that do not load.
+- `icons.svg` holds all icons as `<symbol>` elements. The icons are our own
+  drawings: do not add graphics from KARDS. An icon uses `currentColor`; only the
+  `faction-<name>-on` variants, shown when a nation is selected, have colors of
+  their own. `tests/web/test_assets.py` fails when a nation, type, or rarity has
+  no icon.
+- `fonts.css` and the `.woff2` files are Sofia Sans, in Latin and Cyrillic
+  subsets, under the license in `OFL.txt`. Other scripts use the system fonts.
+- `htmx.min.js` is HTMX 1.9.12, unchanged.
+
+The page adds a hash of these files to their addresses, so that a browser does
+not show a new page with cached old styles. The hash is computed at startup:
+restart the server after changing a static file.
+
+A window is a template that extends `_window.html` and is swapped into `#modal`:
+the dialog opens when there is content and closes when it is gone. An element
+with `data-close` closes the window.
+
+Card images are loaded from kards.com by the browser. Do not store them in the
+repository.
+
 Admin mode is intentionally separate from normal user edit mode:
 
 - normal mode edits collection quantities only
@@ -367,7 +400,7 @@ re-implementing them:
   composes both with the typer prompts in between.
 - The web `POST /sync/start` route runs `fetch_and_compute_diff` in a
   thread, stashes the result in a per-app `dict[str, SyncSession]`, and
-  renders the diff modal. `POST /sync/apply/{sync_id}` reuses the
+  renders the diff window. `POST /sync/apply/{sync_id}` reuses the
   cached cards via `apply_sync_changes`. Sessions are evicted on apply
   or cancel; abandoned sessions die with the process.
 - `GET /export/{fmt}` writes a `NamedTemporaryFile`, calls the existing

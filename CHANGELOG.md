@@ -48,11 +48,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kardscm sync --diff-only` no longer updates the sync metadata** when there
   are no changes. Previously, it saved a new `last_sync` time and language, as if
   a sync had taken place.
-- **Web filters survive the Edit button and a page reload.** Filters, search and
-  sorting are now kept in the page address. Previously, both reset them.
+- **Web filters survive the Edit button and a page reload.** Filters, search,
+  sorting and view are now kept in the page address. Previously, both reset them.
+- **Saving a card in admin mode shows the changed card again.** Previously, its
+  row disappeared from the table and the edit form stayed open.
+- **The web search reacts to pasted and cleared text.** Previously, it only
+  noticed key presses.
 
 ### Added
 
+- **Card view (web UI).** The collection now opens as a grid of card images with
+  a badge for owned copies. The images come from kards.com in the language of the
+  UI. The table is one click away.
+- **Active filters (web UI).** A bar that stays on screen shows how many cards are
+  found, lists every active filter with a button to remove it, and resets all of
+  them at once. It also has the sorting and the switch between cards and table.
 - **ANZAC** as a nation: web filter, deck import, and names in all 12 locales.
 - **Oceania Storm** and **Call to Arms** card sets in the web filter, with
   official names in all 12 locales.
@@ -66,9 +76,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Exile-aware nation filter (web UI).** Filtering the collection by nation now
   includes that nation's exile cards by default — cards of another nation that
   can be played in its decks (for example the Polish *T-34 76 PL* under Soviet),
-  matching the game client. Unchecking the new **exiles** toggle (on by default)
-  restricts the view to the nation's own cards. The toggle is inert when no
-  nation is selected.
+  matching the game client. Unchecking the new **Exile cards with the nation**
+  (on by default) restricts the view to the nation's own cards. It has no effect
+  when no nation is selected.
 - **Web UI Sync flow**: a **Sync** button in the page header opens a
   confirmation modal, runs the same fetch + diff the CLI does (with a
   spinner during the request), and shows a categorized preview (new /
@@ -88,6 +98,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **New look of the web UI.** Filters are placed as on the official site, with
+  icons for nations, types and rarities; the filters that only `kardscm` has
+  follow below. The table fits the window, shows the card text, and has one
+  column for all abilities. All windows look alike and close with Esc. The page
+  also works on a phone.
+- **The web UI sorts by credits first.** Previously, it sorted by nation. Sorting
+  by nation now follows the order of the official site.
 - **Extra abilities follow rules instead of card lists.** The rules match the
   English card title and text, so cards of a new expansion are tagged on sync.
   Navy now finds the named ships; previously, it found nothing. Destruction
@@ -96,7 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pincer and Veteran come from the API.** Run `kardscm sync` once after
   updating: both filters are empty until then. Existing databases are kept, and
   the sync reports these cards as changed once. All Pincer cards are in reserve
-  now, so they need the **reserved** toggle.
+  now, so they need **Reserved cards** to be checked.
 - **Filters follow the official site (web UI).** Credits end with **7+**, which
   finds every card that costs 7 or more. Sets and types have the order of the
   site, and Heavy Armor and Intel have one box for all levels.
@@ -109,9 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as their stored locale objects, `attributes` and `extra_abilities` as arrays
   of raw keys, plus the per-card `quantity`. It is no longer localized and is
   unaffected by `--lang`; the metadata wrapper now carries only `total_cards`.
-  The XLSX export is now an exact replica of the 12-column web collection table:
-  it adds **Extra abilities** and **Cost** columns and drops the **Description**
-  column. `pincer` moved from `extra_abilities` to `attributes` in the JSON, and
+  The XLSX export now has twelve columns: it adds **Extra abilities** and
+  **Cost** and drops the **Description** column. `pincer` moved from `extra_abilities` to `attributes` in the JSON, and
   `veteran` is new there. Known limitation: API attributes this tool does not
   recognize (for example `VeteranOf`) are dropped at normalization and never
   appear in the JSON.
@@ -121,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sync before any database write and asks the user to review, instead of
   silently writing a report and continuing. Normal content growth — new card
   sets, more cards — is no longer treated as drift. The CLI exits non-zero with
-  guidance; the web Sync flow shows a drift modal.
+  guidance; the web Sync flow shows the drift in a window.
 - **`kardscm baseline accept` reads the shape from the database**, where the
   halted sync stores it. Previously, it took the latest
   `sync-schema-observed-*.json` file from the working directory.

@@ -1,9 +1,8 @@
 """Collection export helpers (XLSX, JSON) for card collections.
 
-XLSX export is an exact replica of the 12-column web collection table
-(localized values). JSON export is a raw API-shape dump for downstream
-LLM use: raw codes, locale objects, ability arrays, plus quantity — not
-affected by ``--lang``.
+XLSX export has twelve columns with localized values. JSON export is a raw
+API-shape dump for downstream LLM use: raw codes, locale objects, ability
+arrays, plus quantity — not affected by ``--lang``.
 """
 
 from __future__ import annotations
@@ -36,8 +35,8 @@ def translate_card_for_export(card: dict, lang_config: LanguageConfig) -> dict:
     Extracts localized title and text via locale_key, translates
     faction/type/rarity/set via static mappings, and formats both the
     API abilities and the rule-based extra abilities into localized,
-    comma-joined strings. The returned dict carries all 12 web-table
-    fields plus ``text`` (kept for reuse; unused by the XLSX export).
+    comma-joined strings. The returned dict carries all 12 fields of
+    ``COLLECTION_TABLE_FIELDS`` plus ``text``, which only the web UI shows.
 
     Args:
         card: Raw card dict from database.
@@ -102,19 +101,18 @@ def translate_card_for_export(card: dict, lang_config: LanguageConfig) -> dict:
 
 
 def build_collection_headers(lang_config: LanguageConfig) -> list[str]:
-    """Build the 12 collection XLSX headers in web-table order.
+    """Build the 12 collection XLSX headers in column order.
 
     Resolves each ``COLLECTION_TABLE_FIELDS`` column to its localized
-    header: most come from ``export_headers``; the two web-only columns
-    (extra abilities, cost) come from ``ui_strings``. Driving the row off
-    ``COLLECTION_TABLE_FIELDS`` keeps the column order single-sourced and
-    the XLSX header row identical to the rendered web collection table.
+    header: most come from ``export_headers``; two of them (extra
+    abilities, cost) come from ``ui_strings``. Driving the row off
+    ``COLLECTION_TABLE_FIELDS`` keeps the column order single-sourced.
 
     Args:
         lang_config: Active language configuration.
 
     Returns:
-        Twelve header strings in web-table order.
+        Twelve header strings in column order.
     """
     h = lang_config.export_headers
     ui = lang_config.ui_strings
