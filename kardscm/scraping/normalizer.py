@@ -79,6 +79,8 @@ def normalize_card(node: dict[str, Any]) -> CardDict | None:
         **ability_flags,
         "operationCost": json_data.get("operationCost"),
         "reserved": int(json_data.get("reserved", 0)),
+        # The API sends this key only for cards of the permanent pool.
+        "permanent_pool": int(bool(json_data.get("permanent_pool"))),
         "image": str(json_data.get("image", node.get("image", ""))),
         "can_create": can_create_str,
         "exile": json_data.get("exile"),

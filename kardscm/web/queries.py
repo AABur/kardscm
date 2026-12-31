@@ -42,7 +42,7 @@ SELECT_COLUMNS = (
     'cardId, importId, imageUrl, thumbUrl, faction, type, rarity, "set", '
     f"title, text, kredits, attack, defense, {_ABILITY_COLS}, "
     f"{_EXTRA_ABILITY_COLS}, operationCost, "
-    "reserved, image, can_create, exile, quantity, updated_at"
+    "reserved, permanent_pool, image, can_create, exile, quantity, updated_at"
 )
 
 # Position of a faction in the filter panel; one unknown to the panel comes last.

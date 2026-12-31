@@ -85,6 +85,7 @@ def upsert_cards(
                 *ability_values,
                 card.get("operationCost"),
                 card.get("reserved", 0),
+                card.get("permanent_pool", 0),
                 card.get("image", ""),
                 card.get("can_create"),
                 card.get("exile"),
@@ -101,12 +102,12 @@ def upsert_cards(
             faction, type, rarity, "set",
             title, text, kredits, attack, defense,
             {insert_cols},
-            operationCost, reserved,
+            operationCost, reserved, permanent_pool,
             image, can_create, exile, updated_at
         ) VALUES (
             ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
             {insert_placeholders},
-            ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
+            ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
         )
         ON CONFLICT(cardId) DO UPDATE SET
             importId = excluded.importId,
@@ -124,6 +125,7 @@ def upsert_cards(
             {ability_update_sql}
             operationCost = excluded.operationCost,
             reserved = excluded.reserved,
+            permanent_pool = excluded.permanent_pool,
             image = excluded.image,
             can_create = excluded.can_create,
             exile = excluded.exile,
@@ -154,7 +156,7 @@ def fetch_cards(conn: sqlite3.Connection) -> list[dict]:
             title, text, kredits, attack, defense,
             {ability_cols},
             {extra_ability_cols},
-            operationCost, reserved,
+            operationCost, reserved, permanent_pool,
             image, can_create, exile, quantity, updated_at
         FROM cards
         ORDER BY title

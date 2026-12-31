@@ -227,6 +227,7 @@ def card_to_api_dict(raw_card: dict) -> dict:
         "extra_abilities": [a for a in KNOWN_EXTRA_ABILITIES if raw_card.get(f"extra_ability_{a}")],
         "operationCost": raw_card.get("operationCost"),
         "reserved": raw_card.get("reserved"),
+        "permanent_pool": raw_card.get("permanent_pool"),
         "image": raw_card.get("image"),
         "imageUrl": raw_card.get("imageUrl"),
         "thumbUrl": raw_card.get("thumbUrl"),

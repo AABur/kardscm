@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS cards (
 {_extra_ability_columns_sql()}
     operationCost INTEGER,
     reserved INTEGER NOT NULL DEFAULT 0,
+    permanent_pool INTEGER,
     image TEXT,
     can_create TEXT,
     exile TEXT,
@@ -138,11 +139,16 @@ def initialize_schema(conn: sqlite3.Connection, db_path: str | Path | None = Non
     conn.executescript(SCHEMA_SQL)
     _ensure_ability_columns(conn)
     _ensure_extra_ability_columns(conn)
+    _ensure_permanent_pool_column(conn)
     _apply_extra_ability_rules_if_stale(conn)
 
 
+def _card_columns(conn: sqlite3.Connection) -> set[str]:
+    return {row[1] for row in conn.execute("PRAGMA table_info(cards)").fetchall()}
+
+
 def _add_missing_flag_columns(conn: sqlite3.Connection, columns: list[str]) -> None:
-    existing = {row[1] for row in conn.execute("PRAGMA table_info(cards)").fetchall()}
+    existing = _card_columns(conn)
     for col in columns:
         if col not in existing:
             conn.execute(f"ALTER TABLE cards ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
@@ -164,3 +170,13 @@ def _ensure_extra_ability_columns(conn: sqlite3.Connection) -> None:
     Called from ``initialize_schema``; safe to call repeatedly.
     """
     _add_missing_flag_columns(conn, [f"extra_ability_{a}" for a in KNOWN_EXTRA_ABILITIES])
+
+
+def _ensure_permanent_pool_column(conn: sqlite3.Connection) -> None:
+    """Add the permanent_pool column via ALTER TABLE if it is missing (idempotent).
+
+    Unlike the ability flags it stays NULL until the next sync: 0 would claim that
+    a card leaves with its set, which is wrong for the cards that never rotate.
+    """
+    if "permanent_pool" not in _card_columns(conn):
+        conn.execute("ALTER TABLE cards ADD COLUMN permanent_pool INTEGER")

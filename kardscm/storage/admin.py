@@ -18,6 +18,7 @@ ADMIN_EDITABLE_SCALARS: tuple[str, ...] = (
     "defense",
     "operationCost",
     "reserved",
+    "permanent_pool",
 )
 
 # DB columns the admin UI can write directly. Title/text are NOT in this

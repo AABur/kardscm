@@ -154,8 +154,9 @@ def _parse_admin_form(form: Mapping[str, Any]) -> dict:
             raise ValueError(f"{key} must be >= 0")
         fields[key] = num
 
-    # Boolean reserved (checkbox is absent when unchecked)
-    fields["reserved"] = 1 if form.get("reserved") in ("1", "on", "true") else 0
+    # Booleans (a checkbox is absent when unchecked)
+    for key in ("reserved", "permanent_pool"):
+        fields[key] = 1 if form.get(key) in ("1", "on", "true") else 0
 
     # Abilities (binary checkboxes)
     for ability in KNOWN_ABILITIES:

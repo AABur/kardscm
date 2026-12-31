@@ -82,6 +82,10 @@
       <input type="checkbox" name="reserved" value="1"{% if card.reserved %} checked{% endif %}>
       <span>{{ ui.admin_field_reserved or "Reserved" }}</span>
     </label>
+    <label class="check">
+      <input type="checkbox" name="permanent_pool" value="1"{% if card.permanent_pool %} checked{% endif %}>
+      <span>{{ ui.rotation_never }}</span>
+    </label>
   </fieldset>
 
   <fieldset>
