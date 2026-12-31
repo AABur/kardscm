@@ -10,7 +10,6 @@ English text is shown. They belong to the admin form and its banner, the edit bu
 saved quantities, and the windows for a sync error and for an API change (`admin_*`, `edit_toggle_*`, `save_*`,
 `schema_drift_*`, `sync_drift_*`, `sync_error_*`, plus `filter_extra_abilities` and `sync_field_exile`).
 
-`factions.Neutral` and `diff_headers.removed_from_decks` are missing there too. `abilities.pincer` is as well, but it
-belongs to `wrong-names-in-locales.md`.
+`factions.Neutral` and `diff_headers.removed_from_decks` are missing there too.
 
 `en` and `ru` are complete. The gap is older than the web UI redesign of 0.10.0, which translated its own texts.
