@@ -324,6 +324,45 @@ class TestCardsPartial:
         assert "Panzer" in r.text
 
 
+class TestPageAddress:
+    """The filter form keeps its state in the page address.
+
+    Reloading the page and the Edit button both open the current address, so a
+    filter missing from it is lost.
+    """
+
+    @staticmethod
+    def _address(client: TestClient, params: list[tuple[str, str]]) -> str | None:
+        return client.get("/cards", params=params).headers.get("HX-Replace-Url")
+
+    def test_address_keeps_the_filters(self, client: TestClient) -> None:
+        address = self._address(
+            client, [("factions", "Soviet"), ("factions", "USA"), ("q", "t 34")]
+        )
+        assert address == "/?factions=Soviet&factions=USA&q=t+34"
+
+    def test_address_leaves_out_empty_fields(self, client: TestClient) -> None:
+        assert self._address(client, [("factions", "Soviet"), ("q", "")]) == "/?factions=Soviet"
+
+    def test_address_leaves_out_the_default_exiles_pair(self, client: TestClient) -> None:
+        # A checked box submits the hidden "false" and its own "true".
+        assert self._address(client, [("exiles", "false"), ("exiles", "true")]) == "/"
+
+    def test_address_keeps_exiles_switched_off(self, client: TestClient) -> None:
+        assert self._address(client, [("exiles", "false")]) == "/?exiles=false"
+
+    def test_address_restores_the_same_page(self, client: TestClient) -> None:
+        address = self._address(client, [("factions", "Germany"), ("exiles", "false")])
+        assert address is not None
+        page = client.get(address).text
+        assert re.search(r'name="factions" value="Germany"\s+checked', page)
+        assert "Panzer" in page
+        assert "Soviet Rifles" not in page
+
+    def test_full_page_does_not_change_the_address(self, client: TestClient) -> None:
+        assert "HX-Replace-Url" not in client.get("/").headers
+
+
 class TestQuantityUpdate:
     def test_update_quantity_persists(self, client: TestClient, db_path: Path) -> None:
         # Quantity edits must work regardless of edit_mode cookie — the toggle

@@ -269,6 +269,9 @@ the **spawnable** toggle to look them up.
 Cards in the game's reserve pool are hidden by default too. Check the
 **reserved** toggle to show them.
 
+Filters, search and sorting are kept in the page address, so reloading the page
+does not reset them, and you can bookmark a selection.
+
 Click **Edit** to enable quantity changes. Quantity writes are server-side
 validated by rarity caps:
 
