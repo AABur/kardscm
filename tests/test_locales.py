@@ -125,6 +125,54 @@ _FILTER_KEYS_NAMED_EVERYWHERE = {
 }
 
 
+_PAGE_KEYS_NAMED_EVERYWHERE = {
+    f"ui_strings.{key}"
+    for key in (
+        "page_title",
+        "search_placeholder",
+        "toggle_spawnable",
+        "toggle_reserved",
+        "toggle_exiles",
+        "toggle_owned",
+        "filter_nations",
+        "filter_kredits",
+        "filter_types",
+        "filter_rarity",
+        "filter_set",
+        "filter_search",
+        "filter_other",
+        "filter_more",
+        "sets_all",
+        "sets_count",
+        "found",
+        "reset_all",
+        "remove_filter",
+        "to_filters",
+        "nothing_found",
+        "sort_by",
+        "sort_kredits",
+        "sort_faction",
+        "sort_title",
+        "sort_attack",
+        "sort_defense",
+        "view_cards",
+        "view_table",
+        "col_card",
+        "col_owned",
+    )
+}
+
+
+def test_english_has_every_page_text() -> None:
+    names = {f"ui_strings.{key}" for key in LANGUAGE_EN.ui_strings}
+    assert names >= _PAGE_KEYS_NAMED_EVERYWHERE
+
+
+@pytest.mark.parametrize("lang", LANGUAGES.values(), ids=LANGUAGES.keys())
+def test_every_locale_has_the_page_texts(lang: LanguageConfig) -> None:
+    assert _PAGE_KEYS_NAMED_EVERYWHERE.isdisjoint(lang.fallback_warnings)
+
+
 @pytest.mark.parametrize("lang", LANGUAGES.values(), ids=LANGUAGES.keys())
 def test_every_locale_names_the_shipped_filters(lang: LanguageConfig) -> None:
     assert _FILTER_KEYS_NAMED_EVERYWHERE.isdisjoint(lang.fallback_warnings)

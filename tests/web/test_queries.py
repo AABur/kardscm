@@ -204,8 +204,8 @@ class TestDefaults:
     def test_default_sort_is_faction_then_title(self, conn):
         result = query_cards(conn, CardFilters(), locale_key="en-EN")
         ids = _ids(result)
-        # Germany < Poland < Soviet < USA; within a faction alphabetical by title
-        assert ids == ["ger_inf_1", "pol_exile_tank", "sov_inf_1", "sov_tank_1", "usa_order"]
+        # Factions in the order of the filter; within a faction alphabetical by title
+        assert ids == ["ger_inf_1", "sov_inf_1", "sov_tank_1", "usa_order", "pol_exile_tank"]
 
 
 class TestFilters:
@@ -536,6 +536,29 @@ class TestSort:
         result = query_cards(conn, CardFilters(), sort_col="kredits", sort_dir="desc")
         assert [r["kredits"] for r in result] == [4, 4, 3, 2, 2]
 
+    def test_equal_values_are_sorted_by_title(self, conn):
+        # Both tanks cost 4. Rename the one that was stored first to come last.
+        conn.execute(
+            "UPDATE cards SET title = ? WHERE cardId = 'sov_tank_1'",
+            (json.dumps({"en-EN": "Zis tank"}),),
+        )
+        for sort_col, sort_dir in (("kredits", "desc"), ("type", "desc"), ("kredits", "asc")):
+            ids = _ids(query_cards(conn, CardFilters(), sort_col=sort_col, sort_dir=sort_dir))
+            assert ids.index("pol_exile_tank") < ids.index("sov_tank_1"), (sort_col, sort_dir)
+
+    def test_sort_by_faction_follows_the_filter_order(self, conn):
+        # The site lists Soviet before USA before Poland; by name Poland would be second.
+        ascending = query_cards(conn, CardFilters(), sort_col="faction", sort_dir="asc")
+        assert _ids(ascending) == [
+            "ger_inf_1",
+            "sov_inf_1",
+            "sov_tank_1",
+            "usa_order",
+            "pol_exile_tank",
+        ]
+        descending = query_cards(conn, CardFilters(), sort_col="faction", sort_dir="desc")
+        assert _ids(descending)[0] == "pol_exile_tank"
+
     def test_sort_by_title_uses_locale(self, conn):
         result = query_cards(
             conn, CardFilters(), sort_col="title", sort_dir="asc", locale_key="en-EN"
@@ -549,10 +572,10 @@ class TestSort:
         # default sort = faction -> title
         assert _ids(result) == [
             "ger_inf_1",
-            "pol_exile_tank",
             "sov_inf_1",
             "sov_tank_1",
             "usa_order",
+            "pol_exile_tank",
         ]
 
     def test_invalid_sort_dir_falls_back_to_asc(self, conn):

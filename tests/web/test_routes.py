@@ -158,7 +158,7 @@ class TestIndex:
         assert "Soviet Rifles" in r.text
         assert "Panzer" in r.text
         # reserved excluded by default
-        assert "Reserved" not in r.text
+        assert "card-row-reserved_card" not in r.text
 
     def test_index_includes_filter_form(self, client: TestClient) -> None:
         r = client.get("/")
