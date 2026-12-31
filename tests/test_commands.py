@@ -238,6 +238,25 @@ class TestSyncCollection:
         assert cards[0]["kredits"] == 2  # unchanged
         assert self._list_diff_files(tmp_path) == []
 
+    @patch("kardscm.commands.sync.scrape_cards")
+    def test_diff_only_with_empty_diff_makes_no_db_changes(self, mock_scrape, tmp_path, make_card):
+        """A preview must not record a sync that did not happen."""
+        card = make_card()
+        mock_scrape.return_value = [card]
+
+        db_path = str(tmp_path / "sync.db")
+        with get_connection(db_path) as conn:
+            initialize_schema(conn)
+            upsert_cards(conn, [card])
+            set_metadata(conn, "last_sync", "2026-01-01T00:00:00")
+            set_metadata(conn, "language", "en")
+            before = list(conn.iterdump())
+
+        sync_collection(db_path=db_path, lang="ru", diff_only=True)
+
+        with get_connection(db_path) as conn:
+            assert list(conn.iterdump()) == before
+
     @patch("kardscm.commands.sync.typer.confirm", return_value=False)
     @patch("kardscm.commands.sync.get_language_config")
     @patch("kardscm.commands.sync.scrape_cards")

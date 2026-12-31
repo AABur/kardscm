@@ -217,7 +217,8 @@ def sync_collection(
         ) from exc
 
     if is_empty(report):
-        apply_sync_changes(db_path, new_cards, report, lang_config, timestamp)
+        if not diff_only:
+            apply_sync_changes(db_path, new_cards, report, lang_config, timestamp)
         logger.info("No changes. %s cards in collection.", len(new_cards))
         return
 

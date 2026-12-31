@@ -45,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A sync that removes a card used in a saved deck no longer fails** (#58). The
   card is removed from the deck too, and the diff names the affected decks
   first. If saving the changes fails, none of them are kept.
+- **`kardscm sync --diff-only` no longer updates the sync metadata** when there
+  are no changes. Previously, it saved a new `last_sync` time and language, as if
+  a sync had taken place.
 
 ### Added
 
