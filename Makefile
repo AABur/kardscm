@@ -48,12 +48,20 @@ check: format lint typecheck test ## Run all checks (requires sync first!)
 
 release: check ## Checklist for tagging a release (runs check first)
 	@echo ""
-	@echo "  1. Bump version in pyproject.toml and kardscm/__init__.py"
+	@echo "  1. Create a release branch from main"
 	@echo "  2. Add a dated entry to CHANGELOG.md"
-	@echo "  3. Commit: git add pyproject.toml kardscm/__init__.py CHANGELOG.md"
-	@echo "             git commit -m 'chore: X.Y.Z release prep'"
-	@echo "  4. Tag:    git tag vX.Y.Z"
-	@echo "  5. Push:   git push origin main vX.Y.Z"
+	@echo "  3. Bump version in pyproject.toml and kardscm/__init__.py"
+	@echo "  4. Update uv.lock:  uv lock"
+	@echo "  5. Run the checks:  make check"
+	@echo "  6. Commit:  git add pyproject.toml kardscm/__init__.py uv.lock CHANGELOG.md"
+	@echo "              git commit -m 'chore: X.Y.Z release prep'"
+	@echo "  7. Open a pull request to main and merge it"
+	@echo "  8. Tag the merged commit and push only the tag:"
+	@echo "              git switch main"
+	@echo "              git pull --ff-only"
+	@echo "              git tag vX.Y.Z"
+	@echo "              git push origin vX.Y.Z"
+	@echo "  9. Create the GitHub release from the changelog notes"
 	@echo ""
 
 clean: ## Clean cache and temporary files

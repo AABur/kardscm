@@ -414,8 +414,8 @@ Release checklist:
 
 9. Create the GitHub release from the changelog notes.
 
-`make release` runs checks and prints a short release checklist. It does not tag
-or push. Where its hints differ from the steps above, follow the steps above.
+`make release` runs the checks and prints these steps in short form. It does not
+tag or push. Keep the two lists in sync.
 
 ## Documentation Maintenance
 
