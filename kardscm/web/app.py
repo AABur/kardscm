@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import webbrowser
 from contextlib import closing
@@ -30,6 +31,19 @@ logger = logging.getLogger(__name__)
 WEB_DIR = Path(__file__).parent
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
+
+
+def static_version(directory: Path) -> str:
+    """Return a short hash of all files in a directory.
+
+    The page adds it to the address of every static file. Otherwise a browser
+    may show the page of a new version with the cached styles of the old one.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(p for p in directory.iterdir() if p.is_file()):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
 
 
 def create_app(
@@ -68,6 +82,7 @@ def create_app(
         admin_router = create_admin_router(templates, cfg, str(db_path_resolved))
         app.include_router(admin_router)
 
+    templates.env.globals["static_version"] = static_version(STATIC_DIR)
     templates.env.globals["fallback_warnings"] = cfg.fallback_warnings
     templates.env.globals["admin"] = admin
     templates.env.globals["backup_path"] = str(backup_path) if backup_path else ""

@@ -18,6 +18,7 @@ from kardscm.storage import (
     upsert_cards,
 )
 from kardscm.web.app import create_app
+from tests.web.windows import assert_window
 
 
 @pytest.fixture()
@@ -42,7 +43,7 @@ class TestSyncConfirmModal:
     def test_renders_confirm_modal(self, client: TestClient) -> None:
         r = client.get("/sync/modal")
         assert r.status_code == 200
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
         assert LANGUAGE_EN.ui_strings["sync_confirm_title"] in r.text
         assert "/sync/start" in r.text
 
@@ -55,7 +56,7 @@ class TestSyncStart:
         mock_scrape.return_value = [make_card(kredits=5)]  # delta vs DB (kredits=2)
         r = client.post("/sync/start")
         assert r.status_code == 200
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
         assert LANGUAGE_EN.ui_strings["sync_diff_title"] in r.text
         assert LANGUAGE_EN.ui_strings["sync_apply"] in r.text
         # Diff modal must reference an apply URL with a session id.

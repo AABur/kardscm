@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -14,8 +15,10 @@ from fastapi.testclient import TestClient
 from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
-from kardscm.web.app import _resolve_lang, create_app, run
+from kardscm.web import translate
+from kardscm.web.app import TEMPLATES_DIR, _resolve_lang, create_app, run
 from kardscm.web.deps import _open_conn
+from tests.web.windows import assert_window
 
 _ZERO_ABILITIES = tuple(0 for _ in KNOWN_ABILITIES)
 _ABILITY_COLS = ", ".join(f"ability_{a}" for a in KNOWN_ABILITIES)
@@ -152,13 +155,13 @@ class TestHealth:
 
 class TestIndex:
     def test_index_renders_table(self, client: TestClient) -> None:
-        r = client.get("/")
+        r = client.get("/", params={"view": "table"})
         assert r.status_code == 200
         assert "<table" in r.text
         assert "Soviet Rifles" in r.text
         assert "Panzer" in r.text
         # reserved excluded by default
-        assert "Reserved" not in r.text
+        assert "card-row-reserved_card" not in r.text
 
     def test_index_includes_filter_form(self, client: TestClient) -> None:
         r = client.get("/")
@@ -203,13 +206,113 @@ class TestIndex:
 
     def test_index_counter_visible(self, client: TestClient) -> None:
         r = client.get("/")
-        # 3 visible (reserved excluded) of 4 total
-        assert "3 / 4" in r.text
+        # the reserved card is not counted
+        assert "Found: 3" in r.text
+
+
+@pytest.fixture
+def htmx_config(client: TestClient) -> dict[str, object]:
+    match = re.search(r"""<meta name="htmx-config" content='(.+?)'>""", client.get("/").text)
+    assert match
+    return json.loads(match[1])
+
+
+def test_htmx_parses_a_table_row_next_to_other_parts(htmx_config: dict[str, object]) -> None:
+    # An admin save answers with a <tr> and an out-of-band part. By default HTMX
+    # wraps such an answer in a table, which loses the row.
+    assert htmx_config["useTemplateFragments"] is True
+
+
+def test_htmx_does_not_store_copies_of_the_page(htmx_config: dict[str, object]) -> None:
+    # HX-Replace-Url makes HTMX save the whole page in localStorage on every
+    # filter change, for a history that the page does not create.
+    assert htmx_config["historyCacheSize"] == 0
+
+
+class TestFilterPanel:
+    @staticmethod
+    def _form(client: TestClient, **params: object) -> str:
+        text = client.get("/", params=params).text
+        return text.split('id="filters"')[1].split("</form>")[0]
+
+    @staticmethod
+    def _set_summary(html: str) -> str:
+        match = re.search(r'<summary id="set-summary"[^>]*>(.*?)</summary>', html, re.S)
+        assert match is not None
+        return match[1].strip()
+
+    def test_own_filters_come_after_the_standard_ones(self, client: TestClient) -> None:
+        form = self._form(client)
+        assert re.findall(r"<legend>(.*?)</legend>", form) == [
+            "Nations",
+            "Kredits",
+            "Other",
+            "Types",
+            "Rarity",
+            "Set",
+            "Combat Keywords",
+            "Other abilities",
+            "Mechanics",
+            "Synergies",
+        ]
+        standard, own = form.split('id="own-filters"')
+        assert 'name="q"' in standard
+        assert 'name="spawnable"' in standard and 'name="reserved"' in standard
+        assert 'name="exiles"' in own and 'name="owned"' in own
+
+    def test_nations_keep_the_order_of_the_site(self, client: TestClient) -> None:
+        nations = re.findall(r'name="factions" value="(\w+)"', self._form(client))
+        assert nations[:4] == ["Germany", "Britain", "Soviet", "USA"]
+        assert nations[-1] == "Neutral"
+
+    def test_icon_boxes_have_a_name_and_a_tooltip(self, client: TestClient) -> None:
+        form = self._form(client)
+        for icon, label in (
+            ("faction-Britain", "Britain"),
+            ("type-countermeasure", "Countermeasure"),
+            ("rarity-Elite", "Elite"),
+        ):
+            box = next(b for b in re.findall(r"<label.*?</label>", form, re.S) if f"#{icon}" in b)
+            assert f'title="{label}"' in box
+            assert f'aria-label="{label}"' in box
+
+    def test_nation_has_a_plain_and_a_colored_icon(self, client: TestClient) -> None:
+        form = self._form(client)
+        assert '#faction-Poland"' in form
+        assert '#faction-Poland-on"' in form
+
+    @pytest.mark.parametrize(
+        ("sets", "summary"),
+        [([], "All sets"), (["Legions"], "Legions"), (["Legions", "Base"], "Sets: 2")],
+    )
+    def test_set_summary(self, client: TestClient, sets: list[str], summary: str) -> None:
+        assert self._set_summary(self._form(client, sets=sets)) == summary
+        partial = client.get("/cards", params={"sets": sets}).text
+        assert self._set_summary(partial) == summary
+        assert re.search(r'id="set-summary"[^>]*hx-swap-oob="true"', partial)
+
+    def test_new_synergy_needs_no_template_change(
+        self, db_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # A synergy is added in extra_abilities.toml and named in the locale files.
+        monkeypatch.setattr(translate, "SYNERGIES", (*translate.SYNERGIES, "zeppelin"))
+        names = {**LANGUAGE_EN.extra_ability_names, "zeppelin": "Zeppelin"}
+        cfg = replace(LANGUAGE_EN, extra_ability_names=names)
+        form = self._form(TestClient(create_app(db_path, lang_config=cfg)))
+        synergies = form.split("<legend>Synergies</legend>")[1].split("</fieldset>")[0]
+        assert 'name="extra_abilities" value="zeppelin"' in synergies
+        assert "Zeppelin" in synergies
+
+    def test_page_shows_each_live_part_once(self, client: TestClient) -> None:
+        page = client.get("/").text
+        assert page.count('id="counter"') == 1
+        assert page.count('id="set-summary"') == 1
+        assert "hx-swap-oob" not in page
 
 
 class TestCardsPartial:
     def test_cards_partial_returns_table_only(self, client: TestClient) -> None:
-        r = client.get("/cards")
+        r = client.get("/cards", params={"view": "table"})
         assert r.status_code == 200
         # No <html> wrapper — partial response
         assert "<!doctype html>" not in r.text.lower()
@@ -450,12 +553,12 @@ class TestEditToggle:
         assert r.status_code == 200
         assert "kardscm_edit=1" in r.headers.get("set-cookie", "")
 
-    def test_start_edit_hx_redirects_to_current_url(self, client: TestClient) -> None:
+    def test_start_edit_hx_redirects_to_table_at_current_url(self, client: TestClient) -> None:
         r = client.post(
             "/start-edit",
             headers={"HX-Current-URL": "/?factions=Soviet"},
         )
-        assert r.headers.get("HX-Redirect") == "/?factions=Soviet"
+        assert r.headers.get("HX-Redirect") == "/?factions=Soviet&view=table"
 
     def test_request_save_redirects_when_no_changes(self, client: TestClient) -> None:
         # Enter edit mode (takes snapshot), then immediately request save → no diff.
@@ -481,7 +584,7 @@ class TestEditToggle:
             cookies={"kardscm_edit": "1"},
         )
         assert r.status_code == 200
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
         assert "Soviet Rifles" in r.text
         # Before/after columns present
         assert "2" in r.text  # qty_before
@@ -539,13 +642,61 @@ class TestEditToggleButtonRender:
         assert "/request-save" not in r.text
 
 
+WINDOW_TEMPLATES = [
+    "_modal.html",
+    "_admin_form.html",
+    "_save_modal.html",
+    "_export_modal.html",
+    "_sync_confirm.html",
+    "_sync_diff.html",
+    "_sync_drift.html",
+    "_sync_empty.html",
+    "_sync_error.html",
+]
+
+
+@pytest.mark.parametrize("name", WINDOW_TEMPLATES)
+def test_every_window_uses_the_shared_frame(name: str) -> None:
+    source = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
+    assert '{% extends "_window.html" %}' in source
+
+
+def test_page_has_one_place_for_windows(client: TestClient) -> None:
+    page = client.get("/").text
+    assert re.search(r'<dialog id="window"[^>]*>\s*<div id="modal"></div>\s*</dialog>', page)
+
+
 class TestCardModal:
     def test_modal_renders(self, client: TestClient) -> None:
         r = client.get("/cards/sov_inf")
         assert r.status_code == 200
         assert "Soviet Rifles" in r.text
         assert "Standard rifles." in r.text
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
+
+    def test_modal_lists_the_properties(self, client: TestClient) -> None:
+        text = client.get("/cards/sov_inf").text
+        details = dict(re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", text))
+        assert details == {
+            "Nation": "Soviet Union",
+            "Type": "Infantry",
+            "Rarity": "Standard",
+            "Set": "Base",
+            "Abilities": "Blitz",
+            "Owned": "2",
+            "cardId": "<code>sov_inf</code>",
+        }
+
+    def test_modal_image_follows_the_page_language(self, db_path: Path) -> None:
+        with get_connection(db_path) as conn:
+            conn.execute(
+                "UPDATE cards SET imageUrl = ? WHERE cardId = ?",
+                ("/images/card/v55/en-EN/x.avif", "sov_inf"),
+            )
+            conn.commit()
+        ru = TestClient(create_app(db_path, lang_config=LANGUAGE_RU)).get("/cards/sov_inf").text
+        assert 'src="https://www.kards.com/images/card/v55/ru-RU/x.avif"' in ru
+        assert 'data-stored="https://www.kards.com/images/card/v55/en-EN/x.avif"' in ru
 
     def test_modal_unknown_card(self, client: TestClient) -> None:
         r = client.get("/cards/no_such_card")
@@ -554,7 +705,7 @@ class TestCardModal:
 
 class TestI18n:
     def test_index_uses_en_strings_with_en_config(self, client: TestClient) -> None:
-        r = client.get("/")
+        r = client.get("/", params={"view": "table"})
         # English UI strings appear when LANGUAGE_EN is active
         assert LANGUAGE_EN.ui_strings["page_title"] in r.text
         assert LANGUAGE_EN.ui_strings["search_placeholder"] in r.text
@@ -566,7 +717,7 @@ class TestI18n:
     def test_index_uses_ru_strings_with_ru_config(self, db_path: Path) -> None:
         ru_app = create_app(db_path, lang_config=LANGUAGE_RU)
         ru_client = TestClient(ru_app)
-        r = ru_client.get("/")
+        r = ru_client.get("/", params={"view": "table"})
         assert LANGUAGE_RU.ui_strings["page_title"] in r.text
         assert LANGUAGE_RU.ui_strings["search_placeholder"] in r.text
         assert LANGUAGE_RU.ui_strings["toggle_owned"] in r.text
@@ -660,8 +811,6 @@ class TestLegacyDatabase:
 
 class TestLocaleWarningStrip:
     def test_strip_visible_when_warnings_present(self, db_path: Path) -> None:
-        from dataclasses import replace
-
         cfg = replace(LANGUAGE_EN, fallback_warnings=["abilities.mobilize"])
         app = create_app(db_path, lang_config=cfg)
         client = TestClient(app)

@@ -10,6 +10,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from kardscm.constants import KNOWN_ABILITIES
 from kardscm.locales import LANGUAGE_EN, LANGUAGE_RU
 from kardscm.storage.database import get_connection, initialize_schema
 from kardscm.web.app import create_app
+from tests.web.windows import assert_window
 
 _ZERO_ABILITIES = tuple(0 for _ in KNOWN_ABILITIES)
 _ABILITY_COLS = ", ".join(f"ability_{a}" for a in KNOWN_ABILITIES)
@@ -126,7 +128,7 @@ class TestAdminBanner:
 class TestAdminEditMode:
     def test_admin_forces_edit_mode(self, db_path: Path) -> None:
         # Admin mode renders quantity inputs without any cookie.
-        r = _admin_client(db_path).get("/")
+        r = _admin_client(db_path).get("/", params={"view": "table"})
         assert 'name="quantity"' in r.text
 
     def test_admin_row_links_to_admin_edit(self, db_path: Path) -> None:
@@ -151,6 +153,9 @@ class TestAdminEditForm:
         r = _admin_client(db_path, lang_config=LANGUAGE_RU).get("/admin/cards/sov_inf/edit")
         assert r.status_code == 200
         assert "Советские стрелки" in r.text
+
+    def test_form_is_a_window(self, db_path: Path) -> None:
+        assert_window(_admin_client(db_path).get("/admin/cards/sov_inf/edit").text)
 
     def test_form_lists_all_factions(self, db_path: Path) -> None:
         r = _admin_client(db_path).get("/admin/cards/sov_inf/edit")
@@ -279,6 +284,17 @@ class TestAdminSave:
         assert 'id="card-row-sov_inf"' in r.text
         # OOB swap that clears #modal.
         assert 'id="modal"' in r.text and 'hx-swap-oob="innerHTML"' in r.text
+
+    @pytest.mark.parametrize(("view", "tag"), [("cards", "button"), ("table", "tr")])
+    def test_save_returns_the_card_for_the_current_view(
+        self, db_path: Path, view: str, tag: str
+    ) -> None:
+        r = _admin_client(db_path).post(
+            "/admin/cards/sov_inf", data=self._full_form(title_localized="New name", view=view)
+        )
+        assert re.search(rf'<{tag}\s[^>]*id="card-row-sov_inf"', r.text)
+        assert "New name" in r.text
+        assert "/admin/cards/sov_inf/edit" in r.text
 
     def test_save_unknown_card_404(self, db_path: Path) -> None:
         r = _admin_client(db_path).post(

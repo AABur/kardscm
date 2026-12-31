@@ -15,7 +15,9 @@ from kardscm.storage.database import (
     get_card_quantity_by_id,
     update_card_quantity_by_id,
 )
+from kardscm.web.active_filters import active_filters, address_without_filters
 from kardscm.web.constants import (
+    DEFAULT_SORT,
     EDIT_MODE_COOKIE,
     FACTIONS,
     KREDITS_OPTIONS,
@@ -27,9 +29,10 @@ from kardscm.web.deps import (
     _fetch_card,
     _is_edit_mode,
     _open_conn,
-    _total_card_count,
     card_filters_dep,
     page_url,
+    resolve_view,
+    table_view_url,
 )
 from kardscm.web.queries import (
     ALLOWED_SORT_COLUMNS,
@@ -62,14 +65,27 @@ def create_collection_router(
     edit_snapshot: dict = {}
     db_path_resolved = Path(db_path)
 
-    def render_table(
+    facets = {
+        "factions": [(f, cfg.faction_names.get(f, f)) for f in FACTIONS],
+        "types": [(t, cfg.type_names.get(t, t)) for t in TYPES],
+        "rarities": [(r, cfg.rarity_names.get(r, r)) for r in RARITIES],
+        "sets": [(s, cfg.set_names.get(s, s)) for s in SET_FILTERS],
+        "kredits": KREDITS_OPTIONS,
+        "ability_groups": ability_filter_groups(cfg),
+    }
+
+    def render_results(
         request: Request,
         filters: CardFilters,
         sort: str,
         direction: str,
-        template: str,
+        view: str,
+        *,
+        partial: bool,
     ) -> HTMLResponse:
         edit_mode = _is_edit_mode(request, admin=admin)
+        sort = sort if sort in ALLOWED_SORT_COLUMNS else DEFAULT_SORT
+        params = request.query_params.multi_items()
         with closing(_open_conn(db_path_resolved)) as conn:
             rows = query_cards(
                 conn,
@@ -79,30 +95,27 @@ def create_collection_router(
                 cfg.locale_key,
                 ability_columns_for_query(filters.text_query, cfg),
             )
-            total = _total_card_count(conn)
-        cards = [to_view(row, cfg) for row in rows]
+        active = active_filters(params, facets)
         return templates.TemplateResponse(
             request,
-            template,
+            "_results.html" if partial else "index.html",
             {
-                "cards": cards,
-                "shown": len(cards),
-                "total": total,
-                "sort": sort if sort in ALLOWED_SORT_COLUMNS else "faction",
+                "cards": [to_view(row, cfg) for row in rows],
+                "sort": sort,
                 "direction": "desc" if direction.lower() == "desc" else "asc",
+                "view": resolve_view(view, edit_mode=edit_mode, admin=admin),
                 "filters": filters,
-                "facets": {
-                    "factions": [(f, cfg.faction_names.get(f, f)) for f in FACTIONS],
-                    "types": [(t, cfg.type_names.get(t, t)) for t in TYPES],
-                    "rarities": [(r, cfg.rarity_names.get(r, r)) for r in RARITIES],
-                    "sets": [(s, cfg.set_names.get(s, s)) for s in SET_FILTERS],
-                    "kredits": KREDITS_OPTIONS,
-                    "ability_groups": ability_filter_groups(cfg),
-                },
+                "facets": facets,
+                "active_filters": active,
+                "reset_url": address_without_filters(params, facets)
+                if active or filters.text_query
+                else "",
                 "headers": cfg.export_headers,
                 "ui": cfg.ui_strings,
                 "lang": cfg.code,
                 "edit_mode": edit_mode,
+                # Parts outside of the results are swapped out of band.
+                "oob": partial,
             },
         )
 
@@ -110,19 +123,21 @@ def create_collection_router(
     def index(
         request: Request,
         filters: CardFilters = Depends(card_filters_dep),
-        sort: str = Query(default="faction"),
+        sort: str = Query(default=DEFAULT_SORT),
         direction: str = Query(default="asc"),
+        view: str = Query(default=""),
     ) -> HTMLResponse:
-        return render_table(request, filters, sort, direction, "index.html")
+        return render_results(request, filters, sort, direction, view, partial=False)
 
     @router.get("/cards", response_class=HTMLResponse)
     def cards_partial(
         request: Request,
         filters: CardFilters = Depends(card_filters_dep),
-        sort: str = Query(default="faction"),
+        sort: str = Query(default=DEFAULT_SORT),
         direction: str = Query(default="asc"),
+        view: str = Query(default=""),
     ) -> HTMLResponse:
-        response = render_table(request, filters, sort, direction, "_table.html")
+        response = render_results(request, filters, sort, direction, view, partial=True)
         # Replace and not push: typing in the search box must not fill the
         # browser history.
         response.headers["HX-Replace-Url"] = page_url(request.query_params.multi_items())
@@ -137,7 +152,7 @@ def create_collection_router(
         target = request.headers.get("HX-Current-URL") or request.headers.get("referer") or "/"
         response = Response(content="", status_code=200)
         response.set_cookie(EDIT_MODE_COOKIE, "1", samesite="lax", httponly=False)
-        response.headers["HX-Redirect"] = target
+        response.headers["HX-Redirect"] = table_view_url(target)
         return response
 
     @router.post("/request-save", response_class=HTMLResponse)
@@ -228,7 +243,9 @@ def create_collection_router(
             raise HTTPException(status_code=404, detail="card not found")
         card = to_view(row, cfg)
         return templates.TemplateResponse(
-            request, "_modal.html", {"card": card, "ui": cfg.ui_strings}
+            request,
+            "_modal.html",
+            {"card": card, "headers": cfg.export_headers, "ui": cfg.ui_strings},
         )
 
     @router.get("/healthz")

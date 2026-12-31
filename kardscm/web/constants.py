@@ -6,17 +6,19 @@ from kardscm.constants import SPAWNABLE_SETS
 from kardscm.storage.database import ADMIN_DB_COLUMNS
 
 EDIT_MODE_COOKIE = "kardscm_edit"
+DEFAULT_SORT = "kredits"
 
 EXPORT_MIME_TYPES: dict[str, str] = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "json": "application/json",
 }
 
+# Factions, types and sets keep the order of the official collection page.
 FACTIONS = [
+    "Germany",
+    "Britain",
     "Soviet",
     "USA",
-    "Britain",
-    "Germany",
     "Japan",
     "France",
     "Italy",
@@ -25,7 +27,6 @@ FACTIONS = [
     "Anzac",
     "Neutral",
 ]
-# Types and sets keep the order of the official collection page.
 TYPES = ["infantry", "artillery", "tank", "bomber", "fighter", "order", "countermeasure"]
 RARITIES = ["Standard", "Limited", "Special", "Elite"]
 SETS = [

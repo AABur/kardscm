@@ -6,7 +6,7 @@ import sqlite3
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import Query, Request
 
@@ -82,6 +82,33 @@ def page_url(params: Iterable[tuple[str, str]]) -> str:
     if ("exiles", "true") in pairs:
         pairs = [pair for pair in pairs if pair[0] != "exiles"]
     return f"/?{urlencode(pairs)}" if pairs else "/"
+
+
+def table_view_url(url: str) -> str:
+    """Return the same page address with the table view selected.
+
+    Args:
+        url: Current page address, absolute or relative.
+    """
+    parts = urlsplit(url)
+    pairs = [pair for pair in parse_qsl(parts.query) if pair[0] != "view"]
+    return urlunsplit(parts._replace(query=urlencode([*pairs, ("view", "table")])))
+
+
+def resolve_view(view: str, *, edit_mode: bool, admin: bool) -> str:
+    """Choose between the card grid and the table.
+
+    Args:
+        view: Requested view; may be empty or unknown.
+        edit_mode: Whether quantities are being edited, which only the table offers.
+        admin: Whether the server runs in admin mode, where edit mode is always on.
+
+    Returns:
+        ``cards`` or ``table``.
+    """
+    if view in ("cards", "table"):
+        return view
+    return "table" if edit_mode and not admin else "cards"
 
 
 def _total_card_count(conn: sqlite3.Connection) -> int:

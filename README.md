@@ -42,7 +42,8 @@ SQLite collection is built on the user's own machine.
 - Updates card quantities from an edited XLSX export.
 - Adds decks from KARDS client TXT files; replaces, deletes, and exports saved
   decks.
-- Provides a local browser UI for browsing, filtering, and editing quantities.
+- Provides a local browser UI: filters laid out as on the official site, card
+  images or a table, and quantity editing.
 - Provides an admin-only local mode for full card-field correction with an
   automatic database backup.
 - Tracks API contract drift against a committed baseline.
@@ -174,10 +175,9 @@ kardscm export -f xlsx -o cards.xlsx
 kardscm export -f json -o cards.json
 ```
 
-The XLSX export contains the whole collection with the same twelve columns as
-the web collection table, in the same order (Nation, Name, Type, Rarity,
-Abilities, Extra abilities, Set, Quantity, Credits, Cost, Attack, Defense), and
-values localized to the active `--lang`.
+The XLSX export contains the whole collection in twelve columns: Nation, Name,
+Type, Rarity, Abilities, Extra abilities, Set, Quantity, Credits, Cost, Attack,
+Defense. The values are localized to the active `--lang`.
 
 The JSON export is a raw API-shape dump intended for downstream LLM use. It
 keeps raw API codes for faction/type/rarity/set, emits `title`/`text` as their
@@ -225,10 +225,37 @@ browsing, sorting, filters, card details, quantity editing, and full
 anyone who can reach that address can edit quantities and run a sync. Admin mode
 accepts only localhost.
 
-The filters follow the [official collection
-page](https://www.kards.com/decks/collection), with ability filters on top.
+### Cards And Table
+
+The page opens with card images, the cheapest cards first. A badge on a card
+shows how many copies you own. **Table** lists the same cards with their text,
+stats, abilities, and quantity; click a column header to sort by it. A narrow
+window leaves out some of the columns. Click a card in either view to see it
+large with all its properties.
+
+Your browser loads the card images from kards.com, in the language of the UI.
+Without a connection the page shows card names instead, and everything else keeps
+working.
+
+The bar above the cards stays on screen while you scroll. It shows how many cards
+are found and lists the active filters: click one to remove it, or **Reset all**
+to clear the filters and the search. Your sorting, view, and checkboxes such as
+**Only my cards** stay as they are.
+
+Filters, search, sorting, and view are kept in the page address, so reloading the
+page does not reset them, and you can bookmark a selection.
+
+### Filters
+
+The filters are placed as on the [official collection
+page](https://www.kards.com/decks/collection); the ones that only `kardscm` has
+are in the darker area below them. On a narrow screen that area is folded behind
+**More filters**. Nations, types, and rarities are icons: point at one to see its
+name. The rarity icon shows how many copies of a card fit into a deck, from four
+for Standard to one for Elite.
+
 Several boxes checked in one group find cards that match any of them; boxes in
-different groups narrow the result:
+different groups narrow the result. The groups below the standard filters:
 
 - **Combat Keywords**: Blitz, Guard, Smokescreen, Heavy Armor, Shock, Ambush,
   Fury.
@@ -252,53 +279,55 @@ language.
 
 After updating from version 0.9.0 or older, run `kardscm sync` once: **Veteran**
 and **Pincer** find no cards until then. All cards with Pincer, Covert, or Salvage
-are in the game's reserve pool at the moment, so check the **reserved** toggle to
-see them.
+are in the game's reserve pool at the moment, so check **Reserved cards** to see
+them.
 
 Filtering by nation includes that nation's **exile** cards by default — cards
 that belong to another nation but can be played in its decks (for example the
 Polish *T-34 76 PL* under Soviet), the way the game client shows them. Uncheck
-the **exiles** toggle to restrict the view to a nation's own cards. The toggle
+**Exile cards with the nation** to see only a nation's own cards. The checkbox
 has no effect when no nation is selected, since every card is already listed
 under its own nation.
 
 Cards that only appear during a match are hidden by default: spawned cards and
 the **veteran** versions that units upgrade into. Neither can be owned. Check
-the **spawnable** toggle to look them up.
+**Spawnable cards** to look them up.
 
-Cards in the game's reserve pool are hidden by default too. Check the
-**reserved** toggle to show them.
+Cards in the game's reserve pool are hidden by default too. Check **Reserved
+cards** to show them.
 
-Filters, search and sorting are kept in the page address, so reloading the page
-does not reset them, and you can bookmark a selection.
+### Editing Quantities
 
-Click **Edit** to enable quantity changes. Quantity writes are server-side
-validated by rarity caps:
+Click **Edit** to change quantities: the page switches to the table, where the
+last column becomes editable. Every change is saved at once; click **Edit** again
+to review all changes and keep or undo them. The server limits a quantity by
+rarity:
 
 - Standard: 4
 - Limited: 3
 - Special: 2
 - Elite: 1
 
+### Sync And Export
+
 Click **Sync** to pull the latest cards from the website. The flow is
 two-phase:
 
-1. Confirm the action in the modal — the server runs the same fetch +
+1. Confirm the action in the window — the server runs the same fetch +
    diff the CLI does, with a spinner while the request is in flight.
 2. Review the categorized diff (new / changed / reserve transitions /
    removed) and either **Apply changes** or **Cancel**. Cancel leaves
    the database untouched; apply persists everything in one shot. When
-   the API and the local database already match, the modal collapses to
+   the API and the local database already match, the window shows
    a single "no changes" notice and only the `last_sync` and `language`
    metadata is updated.
 
 Click **Export** to download the whole collection. Pick **Excel
 (.xlsx)** or **JSON** — the browser receives the file directly, and no
 copy stays on the server. The current filters and sorting are ignored: the
-exported content matches `kardscm export -f <fmt>` exactly. The XLSX has the
-same twelve columns as the web table, localized to the active language,
-while the JSON is a raw API-shape dump (raw codes, locale objects, ability
-arrays, plus quantity) that ignores `--lang`.
+exported content matches `kardscm export -f <fmt>` exactly. The XLSX has twelve
+columns localized to the active language, while the JSON is a raw API-shape dump
+(raw codes, locale objects, ability arrays, plus quantity) that ignores `--lang`.
 
 ## Admin Mode
 
@@ -309,7 +338,8 @@ kardscm --lang ru web --admin
 
 Admin mode is for trusted local correction of collection data. It exposes editable
 card stats, categories, ability flags, extra-ability flags, reserved state, and
-localized title/text for the active locale.
+localized title/text for the active locale. Click a card in either view to open
+the edit form.
 
 Admin mode:
 

@@ -1,0 +1,14 @@
+{# One card of the grid. The name lies under the image and shows when there is none. #}
+{% from "_macros.html" import card_image, card_url %}
+<button
+  type="button"
+  id="card-row-{{ card.cardId }}"
+  class="card"
+  hx-get="{{ card_url(card) }}"
+  hx-target="#modal"
+  hx-swap="innerHTML"
+>
+  <span class="card-name">{{ card.title }}</span>
+  {{ card_image(card) }}
+  {% if card.quantity %}<span class="owned" title="{{ ui.col_owned }}">×{{ card.quantity }}</span>{% endif %}
+</button>

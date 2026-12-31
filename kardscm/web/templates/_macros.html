@@ -1,0 +1,38 @@
+{# Icons live in static/icons.svg. An icon is decoration: name its parent. #}
+{% macro icon(id, cls="") -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ id }}"/></svg>
+{%- endmacro %}
+
+{% macro rarity_icon(rarity) -%}
+{{ icon("rarity-" ~ rarity, "rarity rarity-" ~ rarity) }}
+{%- endmacro %}
+
+{# A filter box drawn as an icon; the icon itself is the caller block. #}
+{% macro icon_box(name, value, label, selected, cls="") -%}
+<label class="tile {{ cls }}" title="{{ label }}">
+  <input type="checkbox" name="{{ name }}" value="{{ value }}"{% if value in selected %} checked{% endif %} aria-label="{{ label }}">
+  {{ caller() }}
+</label>
+{%- endmacro %}
+
+{# A plain checkbox with its text. #}
+{% macro check(name, value, label, checked) -%}
+<label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}>{{ label }}</label>
+{%- endmacro %}
+
+{# An icon that stands for a word on its own. #}
+{% macro named_icon(id, label, cls="") -%}
+<span class="named-icon" role="img" aria-label="{{ label }}" title="{{ label }}">{{ icon(id, cls) }}</span>
+{%- endmacro %}
+
+{# Card images come from kards.com. ui.js puts the stored one in place of a
+   missing translation and removes an image that does not load at all. #}
+{% macro card_image(card) -%}
+{% if card.imageUrl -%}
+<img src="https://www.kards.com{{ card.imageUrl }}" data-stored="https://www.kards.com{{ card.imageStored }}" width="500" height="702" loading="lazy" alt="">
+{%- endif %}
+{%- endmacro %}
+
+{% macro card_url(card) -%}
+{{ "/admin/cards/" ~ card.cardId ~ "/edit" if admin else "/cards/" ~ card.cardId }}
+{%- endmacro %}

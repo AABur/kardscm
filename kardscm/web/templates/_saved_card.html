@@ -1,0 +1,7 @@
+{# Answer of an admin save: the fresh card for the current view, and the window closes. #}
+{% if view == "table" %}
+{% include "_table_row.html" %}
+{% else %}
+{% include "_card_tile.html" %}
+{% endif %}
+<div id="modal" hx-swap-oob="innerHTML"></div>

@@ -1,0 +1,11 @@
+{# Frame of every window. ui.js opens the dialog when #modal gets content;
+   data-close, Esc and a click outside close it. #}
+{% from "_macros.html" import icon %}
+<div class="window {% block kind %}{% endblock %}">
+  <button type="button" class="window-close" data-close aria-label="{{ ui.modal_close }}">{{ icon("close") }}</button>
+  {% block content %}
+  <h2 id="window-title">{% block title %}{% endblock %}</h2>
+  {% block body %}{% endblock %}
+  <div class="window-actions">{% block actions %}{% endblock %}</div>
+  {% endblock %}
+</div>

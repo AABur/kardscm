@@ -76,7 +76,7 @@ def _raw_cards() -> list[dict]:
 
 
 def _translated_cards() -> list[dict]:
-    """Sample translated card dicts (12 web-table fields) for the XLSX path."""
+    """Sample translated card dicts (12 table fields) for the XLSX path."""
     return [
         {
             "faction": "USA",
@@ -112,7 +112,7 @@ def _translated_cards() -> list[dict]:
 
 
 class TestBuildCollectionHeaders:
-    def test_matches_web_table_order(self) -> None:
+    def test_keeps_the_column_order(self) -> None:
         assert build_collection_headers(LANGUAGE_EN) == [
             "Nation",
             "Name",
@@ -128,8 +128,8 @@ class TestBuildCollectionHeaders:
             "Defense",
         ]
 
-    def test_xlsx_headers_match_web_table_order(self) -> None:
-        """The XLSX header source must mirror the rendered web table headers."""
+    def test_xlsx_headers_match_column_order(self) -> None:
+        """The XLSX headers must follow COLLECTION_TABLE_FIELDS."""
         headers = build_collection_headers(LANGUAGE_EN)
         assert headers[0] == "Nation"
         assert headers[5] == "Extra abilities"

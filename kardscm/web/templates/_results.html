@@ -1,0 +1,20 @@
+{# The found cards. As the answer of /cards it also carries, out of band, the
+   parts of the page that depend on the filters. #}
+{% if not cards %}
+<div class="nothing">
+  <p>{{ ui.nothing_found }}</p>
+  {% if reset_url %}<a class="btn" href="{{ reset_url }}" data-reset>{{ ui.reset_all }}</a>{% endif %}
+</div>
+{% elif view == "table" %}
+{% include "_table.html" %}
+{% else %}
+<div class="card-grid">
+  {% for card in cards %}
+    {% include "_card_tile.html" %}
+  {% endfor %}
+</div>
+{% endif %}
+{% if oob %}
+{% include "_result_bar.html" %}
+{% include "_set_summary.html" %}
+{% endif %}

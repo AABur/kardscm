@@ -1,4 +1,4 @@
-"""SQL query builder for the webUI card table.
+"""SQL query builder for the webUI card list.
 
 Builds parametrized SQL with AND-combined filters and a whitelisted sort
 column. The query targets the existing `cards` table; no schema changes.
@@ -16,6 +16,7 @@ from kardscm.extra_abilities import KNOWN_EXTRA_ABILITIES, MECHANICS, SYNERGIES
 from kardscm.web.constants import (
     ABILITY_LEVELS,
     COMBAT_KEYWORDS,
+    FACTIONS,
     KREDITS_OPEN_END,
     OTHER_ABILITIES,
 )
@@ -44,13 +45,20 @@ SELECT_COLUMNS = (
     "reserved, image, can_create, exile, quantity, updated_at"
 )
 
+# Position of a faction in the filter panel; one unknown to the panel comes last.
+_FACTION_ORDER = (
+    "CASE faction "
+    + " ".join(f"WHEN '{name}' THEN {position}" for position, name in enumerate(FACTIONS))
+    + f" ELSE {len(FACTIONS)} END"
+)
+
 # Shorter texts would match many abilities at once.
 _MIN_ABILITY_QUERY_LENGTH = 3
 
 
 @dataclass(frozen=True)
 class CardFilters:
-    """Filter state for the webUI card table."""
+    """Filter state for the webUI card list."""
 
     factions: list[str] = field(default_factory=list)
     types: list[str] = field(default_factory=list)
@@ -192,16 +200,17 @@ def _build_where(
 
 def _build_order_by(sort_col: str, sort_dir: str, locale_key: str) -> str:
     direction = "DESC" if sort_dir.lower() == "desc" else "ASC"
+    by_title = f"{_title_expr(locale_key)} COLLATE NOCASE"
 
     if sort_col not in ALLOWED_SORT_COLUMNS:
         # default: faction, then title
-        return f"faction ASC, {_title_expr(locale_key)} COLLATE NOCASE ASC"
+        return f"{_FACTION_ORDER} ASC, {by_title} ASC"
 
     if sort_col == "title":
-        return f"{_title_expr(locale_key)} COLLATE NOCASE {direction}"
+        return f"{by_title} {direction}"
 
-    quoted = f'"{sort_col}"' if sort_col == "set" else sort_col
-    return f"{quoted} {direction}"
+    expressions = {"faction": _FACTION_ORDER, "set": '"set"'}
+    return f"{expressions.get(sort_col, sort_col)} {direction}, {by_title} ASC"
 
 
 def build_query(

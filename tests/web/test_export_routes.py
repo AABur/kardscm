@@ -15,6 +15,7 @@ from kardscm.storage import (
     upsert_cards,
 )
 from kardscm.web.app import create_app
+from tests.web.windows import assert_window
 
 
 @pytest.fixture()
@@ -38,7 +39,7 @@ class TestExportModal:
     def test_renders_format_buttons(self, client: TestClient) -> None:
         r = client.get("/export/modal")
         assert r.status_code == 200
-        assert "modal-backdrop" in r.text
+        assert_window(r.text)
         assert LANGUAGE_EN.ui_strings["export_modal_title"] in r.text
         for fmt in ("xlsx", "json"):
             assert f"/export/{fmt}" in r.text
