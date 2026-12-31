@@ -127,10 +127,10 @@ KNOWN_ABILITIES: tuple[str, ...] = (
 )
 
 # === Extra abilities ===
-# Manually-curated tags that are visible only in the game client UI and don't
-# come from the GraphQL API. Membership of cards-per-ability is stored in
-# kardscm/data/extra_abilities.toml and applied to extra_ability_<key>
-# columns during `kardscm sync`.
+# Manually-curated tags. Most of them are missing from the GraphQL API; `pincer`
+# is there now, but its tags still come from the seed file. Membership of
+# cards-per-ability is stored in kardscm/data/extra_abilities.toml and applied
+# to extra_ability_<key> columns during `kardscm sync`.
 KNOWN_EXTRA_ABILITIES: tuple[str, ...] = (
     "pincer",
     "resistance",

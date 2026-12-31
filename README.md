@@ -134,7 +134,8 @@ the change also removes the card from that deck.
 
 The diff is shown on screen and no file is written. Pass `--diff-report PATH`
 to also save it as Markdown — useful for scripted runs where nobody is
-watching the terminal.
+watching the terminal. The file is not written when there are no changes or when
+you reject a prompt.
 
 If the KARDS API cannot be reached, or fails partway through the download, the
 sync stops with a message and the database stays unchanged. An incomplete card
@@ -142,12 +143,13 @@ set is never compared with your collection.
 
 Sync also checks the live GraphQL response *shape* against the committed
 baseline `kardscm/data/api_baseline.json`. A genuine contract change — a field
-added or removed, a field becoming sparse, a new `faction`/`type`/`rarity`/
-ability value, or a sharp drop in card count — **halts the sync** and prints
-what changed. Normal content growth (new card sets, more cards, new veteran
-versions) is not a contract change and never blocks. The observed shape is stored in the database,
-so after reviewing a halt you can run `kardscm baseline accept` to adopt
-exactly the shape you reviewed, then sync again.
+added or removed, a field becoming sparse, a `faction`/`type`/`rarity`/ability
+value added or removed, or a sharp drop in card count — **halts the sync** and
+prints what changed. Normal content growth (new card sets, more cards, new
+veteran versions) is not a contract change and never blocks. The observed shape
+is stored in the database, so after reviewing a halt you can run
+`kardscm baseline accept` to adopt exactly the shape you reviewed, then sync
+again.
 
 ## Collection Export And Update
 
@@ -193,10 +195,13 @@ kardscm web --host 0.0.0.0     # listen on all network interfaces
 kardscm --lang ru web
 ```
 
+Run `kardscm sync` once before the first start: the web UI does not start
+without a database that contains cards.
+
 The web UI runs locally at `127.0.0.1:8765` by default. It provides collection
 browsing, sorting, filters, card details, quantity editing, and full
-**Sync** and **Export** flows so the browser is the only surface needed to
-manage a collection.
+**Sync** and **Export** flows. Decks, quantity updates from a spreadsheet, and
+`kardscm baseline accept` are available only on the command line.
 
 `--host` changes the address the server binds to. The web UI has no login:
 anyone who can reach that address can edit quantities and run a sync. Admin mode
@@ -212,6 +217,12 @@ under its own nation.
 Cards that only appear during a match are hidden by default: spawned cards and
 the **veteran** versions that units upgrade into. Neither can be owned. Check
 the **spawnable** toggle to look them up.
+
+Cards in the game's reserve pool are hidden by default too. Check the
+**reserved** toggle to show them.
+
+The **Naval** filter under extra abilities matches no cards yet, because its
+list of cards is still empty.
 
 Click **Edit** to enable quantity changes. Quantity writes are server-side
 validated by rarity caps:
@@ -260,8 +271,14 @@ Admin mode:
 - shows the backup path in a red banner
 - does not register admin routes unless `--admin` is passed
 
-Manual edits of extra-ability flags are not permanent. Every flag is reset to
-the bundled seed (`kardscm/data/extra_abilities.toml`) in two cases:
+Manual edits are not permanent, except card quantities. When you apply sync
+changes, every card gets its stats, categories, abilities, reserved state, title,
+and text from the API again. The sync diff lists the edits it is about to
+overwrite, but not a title or text edited in another language than the one you
+sync with.
+
+Extra-ability flags do not come from the API. Every flag is reset to the bundled
+seed (`kardscm/data/extra_abilities.toml`) in two cases:
 
 - when you apply sync changes; the sync diff does not show the reset
 - when the seed file itself has changed, for example after updating `kardscm`;
@@ -285,6 +302,13 @@ or replace existing data:
 
 - `--update` / `-u`: raise collection quantities to the deck's counts
 - `--replace` / `-r`: overwrite an existing saved deck with the same name
+
+Card names are matched in the active language. If the deck file has card names in
+another language than English, pass that language:
+
+```bash
+kardscm --lang ru deck add deck.txt
+```
 
 `deck add` only reports a quantity shortfall when the deck needs more copies
 than the collection records — a deck using fewer copies than you own is fine.
