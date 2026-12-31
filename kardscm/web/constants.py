@@ -12,11 +12,12 @@ EXPORT_MIME_TYPES: dict[str, str] = {
     "json": "application/json",
 }
 
+# Factions, types and sets keep the order of the official collection page.
 FACTIONS = [
+    "Germany",
+    "Britain",
     "Soviet",
     "USA",
-    "Britain",
-    "Germany",
     "Japan",
     "France",
     "Italy",
@@ -25,7 +26,6 @@ FACTIONS = [
     "Anzac",
     "Neutral",
 ]
-# Types and sets keep the order of the official collection page.
 TYPES = ["infantry", "artillery", "tank", "bomber", "fighter", "order", "countermeasure"]
 RARITIES = ["Standard", "Limited", "Special", "Elite"]
 SETS = [

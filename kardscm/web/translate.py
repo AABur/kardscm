@@ -10,6 +10,8 @@ from kardscm.extra_abilities import MECHANICS, SYNERGIES
 from kardscm.web.constants import ABILITY_LEVELS, COMBAT_KEYWORDS, OTHER_ABILITIES
 
 _LEVEL_SUFFIX_RE = re.compile(r"\s*\d+$")
+# /images/card/<version>/<language>/<card>.avif
+_IMAGE_LANGUAGE_RE = re.compile(r"^(/images/card/[^/]+/)[^/]+(/.+)$")
 
 
 def _ability_filter_label(key: str, lang_config: LanguageConfig) -> str:
@@ -46,17 +48,39 @@ def ability_filter_groups(
     ]
 
 
+def localized_image_path(path: str, locale_key: str) -> str:
+    """Point a card image path to the given language.
+
+    The database keeps the language of the last sync, which may differ from the
+    language of the page.
+
+    Args:
+        path: Image path from the database.
+        locale_key: Locale key, which is also the name of the image directory.
+
+    Returns:
+        The path in that language, or the same path if it has no language part.
+    """
+    return _IMAGE_LANGUAGE_RE.sub(rf"\g<1>{locale_key}\g<2>", path)
+
+
 def to_view(card: dict, lang_config: LanguageConfig) -> dict:
     """Translate a raw DB card into a dict for Jinja templates.
 
-    Reuses translate_card_for_export (which already provides all 12
-    web-table fields, including extra_abilities and operationCost) and
-    adds the web-only fields the templates need (cardId, image URLs,
-    raw rarity).
+    Reuses translate_card_for_export and adds the web-only fields the
+    templates need: cardId, raw keys for icons, both kinds of abilities as one
+    list, and image paths.
     """
     base = translate_card_for_export(card, lang_config)
+    stored_image = card.get("imageUrl") or ""
     base["cardId"] = card.get("cardId", "")
-    base["imageUrl"] = card.get("imageUrl") or ""
+    base["imageUrl"] = localized_image_path(stored_image, lang_config.locale_key)
+    base["imageStored"] = stored_image
     base["thumbUrl"] = card.get("thumbUrl") or ""
+    base["faction_raw"] = card.get("faction", "")
+    base["type_raw"] = card.get("type", "")
     base["rarity_raw"] = card.get("rarity", "")
+    base["ability_list"] = ", ".join(
+        names for names in (base["abilities"], base["extra_abilities"]) if names
+    )
     return base
