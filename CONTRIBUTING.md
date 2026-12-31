@@ -369,7 +369,7 @@ Static files, all directly in `kardscm/web/static/`:
   no icon.
 - `fonts.css` and the `.woff2` files are Sofia Sans, in Latin and Cyrillic
   subsets, under the license in `OFL.txt`. Other scripts use the system fonts.
-- `htmx.min.js` is HTMX 1.9.12, unchanged.
+- `htmx.min.js` is HTMX 1.9.12.
 
 The page adds a hash of these files to their addresses, so that a browser does
 not show a new page with cached old styles. The hash is computed at startup:
