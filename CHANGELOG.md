@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Fixed
 
 - **Sync works again** (#42). `api.kards.com` no longer resolves; the sync now
@@ -127,10 +129,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of raw keys, plus the per-card `quantity`. It is no longer localized and is
   unaffected by `--lang`; the metadata wrapper now carries only `total_cards`.
   The XLSX export now has twelve columns: it adds **Extra abilities** and
-  **Cost** and drops the **Description** column. `pincer` moved from `extra_abilities` to `attributes` in the JSON, and
-  `veteran` is new there. Known limitation: API attributes this tool does not
-  recognize (for example `VeteranOf`) are dropped at normalization and never
-  appear in the JSON.
+  **Cost** and drops the **Description** column. `pincer` moved from
+  `extra_abilities` to `attributes` in the JSON, and `veteran` is new there.
+  Known limitation: API attributes this tool does not recognize (for example
+  `VeteranOf`) are dropped at normalization and never appear in the JSON.
 - **API contract drift now halts the sync.** A real response-shape change (a
   field added or removed, a field becoming sparse, a new
   faction/type/rarity/ability value, or a sharp drop in card count) stops the
@@ -154,8 +156,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The `Special` and `OnlySpawnable` boxes in the set filter (web UI). The
-  **spawnable** toggle shows these cards.
+- The `Special` and `OnlySpawnable` boxes in the set filter (web UI). Check
+  **Spawnable cards** to see these cards.
 - **CSV collection export.** The `kardscm export -f csv` format is gone. Use XLSX
   or JSON instead.
 - **`kardscm deck import`.** Use `kardscm deck add` instead: it also finds exile
@@ -347,7 +349,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Card title lookups now ignore NBSP and double-space variants that
   previously caused mismatches between deck files and the database.
 
-[Unreleased]: https://github.com/AABur/kardscm/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/AABur/kardscm/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/AABur/kardscm/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/AABur/kardscm/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/AABur/kardscm/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/AABur/kardscm/compare/v0.7.2...v0.7.3
