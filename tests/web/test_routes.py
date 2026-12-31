@@ -210,12 +210,23 @@ class TestIndex:
         assert "Found: 3" in r.text
 
 
-def test_htmx_parses_a_table_row_next_to_other_parts(client: TestClient) -> None:
+@pytest.fixture
+def htmx_config(client: TestClient) -> dict[str, object]:
+    match = re.search(r"""<meta name="htmx-config" content='(.+?)'>""", client.get("/").text)
+    assert match
+    return json.loads(match[1])
+
+
+def test_htmx_parses_a_table_row_next_to_other_parts(htmx_config: dict[str, object]) -> None:
     # An admin save answers with a <tr> and an out-of-band part. By default HTMX
     # wraps such an answer in a table, which loses the row.
-    assert """<meta name="htmx-config" content='{"useTemplateFragments": true}'>""" in (
-        client.get("/").text
-    )
+    assert htmx_config["useTemplateFragments"] is True
+
+
+def test_htmx_does_not_store_copies_of_the_page(htmx_config: dict[str, object]) -> None:
+    # HX-Replace-Url makes HTMX save the whole page in localStorage on every
+    # filter change, for a history that the page does not create.
+    assert htmx_config["historyCacheSize"] == 0
 
 
 class TestFilterPanel:
