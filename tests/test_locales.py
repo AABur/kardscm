@@ -160,6 +160,8 @@ _PAGE_KEYS_NAMED_EVERYWHERE = {
         "col_card",
         "col_owned",
         "badge_reserved",
+        "rotation_label",
+        "rotation_never",
     )
 }
 
