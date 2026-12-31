@@ -29,6 +29,7 @@ from kardscm.web.deps import (
     _open_conn,
     _total_card_count,
     card_filters_dep,
+    page_url,
 )
 from kardscm.web.queries import (
     ALLOWED_SORT_COLUMNS,
@@ -121,7 +122,11 @@ def create_collection_router(
         sort: str = Query(default="faction"),
         direction: str = Query(default="asc"),
     ) -> HTMLResponse:
-        return render_table(request, filters, sort, direction, "_table.html")
+        response = render_table(request, filters, sort, direction, "_table.html")
+        # Replace and not push: typing in the search box must not fill the
+        # browser history.
+        response.headers["HX-Replace-Url"] = page_url(request.query_params.multi_items())
+        return response
 
     @router.post("/start-edit")
     def start_edit(request: Request) -> Response:

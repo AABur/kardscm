@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import Query, Request
 
@@ -64,6 +66,22 @@ def card_filters_dep(
         include_exiles=("true" in exiles) if exiles else True,
         owned_only=owned,
     )
+
+
+def page_url(params: Iterable[tuple[str, str]]) -> str:
+    """Build the page address that restores the given filter form state.
+
+    Args:
+        params: Submitted form fields, one pair per value.
+
+    Returns:
+        Address of the main page. Empty fields are left out, and so is the exile
+        toggle while it is on, because that is its default.
+    """
+    pairs = [(name, value) for name, value in params if value]
+    if ("exiles", "true") in pairs:
+        pairs = [pair for pair in pairs if pair[0] != "exiles"]
+    return f"/?{urlencode(pairs)}" if pairs else "/"
 
 
 def _total_card_count(conn: sqlite3.Connection) -> int:

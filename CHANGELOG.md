@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kardscm sync --diff-only` no longer updates the sync metadata** when there
   are no changes. Previously, it saved a new `last_sync` time and language, as if
   a sync had taken place.
+- **Web filters survive the Edit button and a page reload.** Filters, search and
+  sorting are now kept in the page address. Previously, both reset them.
 
 ### Added
 
